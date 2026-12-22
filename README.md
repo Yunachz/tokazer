@@ -11,6 +11,8 @@
 <p align="center">
   <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.zip"><strong>Download v0.1.1 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;&middot;&nbsp;
+  <a href="#features">Features</a> &nbsp;&middot;&nbsp;
+  <a href="#agent-sources">Sources</a> &nbsp;&middot;&nbsp;
   <a href="AUDIT.md">Verify the download</a> &nbsp;&middot;&nbsp;
   <a href="#build-from-source">Build from source</a>
 </p>
@@ -22,6 +24,20 @@
 Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccusage/ccusage). It reads local coding agent logs and estimates API costs without an account, an API key or a running server.
 
 **New in [v0.1.1](https://github.com/Yunachz/tokazer/releases/tag/v0.1.1)** &middot; Browse prices for all 20 agents without opening their logs. Update prices on demand in [Settings](#update-pricing), or keep using the bundled rates offline.
+
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| 📊 **Usage trends** | Compare tokens and estimated costs by model or source. Switch between daily, weekly and monthly views, or zoom in by hour for Codex. |
+| 🔎 **Session details** | Find a session by ID or model, sort by cost and inspect cached input, output and reasoning tokens. |
+| 🗂️ **[20 agent sources](#agent-sources)** | Choose which local logs to read and compare several agents in one report. |
+| 📡 **Live Monitoring** | Watch new Codex activity across tabs. Start with **Allow and start** and stop with the **Monitor** switch. |
+| 🏷️ **[Model pricing](#browse-model-prices)** | Browse prices by agent, search the full catalog or try your own rates per million tokens. |
+| 🔄 **[Manual price updates](#update-pricing)** | Refresh LiteLLM and models.dev together from **Settings** when you choose. |
+| 📥 **CSV and JSON exports** | Save a filtered report for a spreadsheet or your own analysis. |
+| 🌗 **Light and Mocha themes** | Switch between light and dark views from the sidebar. |
+| 🔒 **[Local processing](#privacy-and-portability)** | Run from a portable folder and analyze logs offline. Tokazer sends no telemetry. |
 
 ## Quick start
 
@@ -42,18 +58,26 @@ Select **Est. API (USD)** to locate a costly day. Narrow the date range, then co
 
 </details>
 
-## What you can do
+## Agent sources
 
-| View | Use it to |
-| --- | --- |
-| Overview | Compare token counts and cost by model or source. Switch between hourly, daily, weekly and monthly charts in memory for Codex. |
-| Sessions | Search by session ID or model, sort by usage and inspect reasoning tokens. |
-| Sources | Choose which sources to read, then select **Apply & refresh**. |
-| Live Monitoring | Choose **Allow and start** to watch new Codex activity. Switch **Monitor** off to stop. |
-| Model pricing | Browse models by agent or search the full catalog. Try custom prices per million tokens. |
-| Settings | Update both pricing sources manually, check the app version or read the license. |
+Open **Sources**, select the agents you want to include and click **Apply & refresh**. Changing the selection stops live monitoring.
 
-**Source coverage.** Codex is the default and the source tested for v0.1.1. Hourly charts require Codex alone. Live Monitoring watches Codex only. Other source adapters are available through ccusage and have not been verified in this desktop release.
+![Tokazer Sources showing 20 coding agents with individual switches, a search field and bulk selection controls](.github/tokazer/sources.png)
+
+<details>
+<summary>All 20 agents and their Rust adapters</summary>
+
+[Amp](rust/adapters/amp) &middot; [Antigravity](rust/adapters/antigravity) &middot; [Claude Code](rust/adapters/claude) &middot; [Cline](rust/adapters/cline) &middot; [Codebuff](rust/adapters/codebuff)
+
+[Codex](rust/adapters/codex) &middot; [DeepSeek Harness](rust/adapters/dsh) &middot; [Droid](rust/adapters/droid) &middot; [Gemini CLI](rust/adapters/gemini) &middot; [GitHub Copilot CLI](rust/adapters/copilot)
+
+[Goose](rust/adapters/goose) &middot; [Grok](rust/adapters/grok) &middot; [Hermes](rust/adapters/hermes) &middot; [Kilo](rust/adapters/kilo) &middot; [Kimi](rust/adapters/kimi)
+
+[OpenClaw](rust/adapters/openclaw) &middot; [OpenCode](rust/adapters/opencode) &middot; [pi-agent](rust/adapters/pi) &middot; [Qwen](rust/adapters/qwen) &middot; [ZCode](rust/adapters/zcode)
+
+</details>
+
+**Codex** is the default and the log source tested in v0.1.1. Hourly charts require Codex alone. Live Monitoring watches Codex only. The other 19 adapters come from ccusage and have not been verified with real logs in this desktop release.
 
 ## How Tokazer counts usage
 
