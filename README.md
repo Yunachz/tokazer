@@ -2,12 +2,12 @@
 <h1 align="center">Tokazer</h1>
 <p align="center">See where your coding tokens go, from a month of work down to a single session.</p>
 <p align="center">
-  <strong>Windows x64</strong> &nbsp;Â·&nbsp; Portable &nbsp;Â·&nbsp; Offline &nbsp;Â·&nbsp; MIT
+  <strong>Windows x64</strong> &nbsp;&middot;&nbsp; Portable &nbsp;&middot;&nbsp; Offline &nbsp;&middot;&nbsp; MIT
 </p>
 <p align="center">
-  <a href="https://github.com/Yunachz/tokazer/releases"><strong>Windows releases</strong></a> &nbsp;Â·&nbsp;
-  <a href="#quick-start">Quick start</a> &nbsp;Â·&nbsp;
-  <a href="#how-tokazer-counts-usage">How it counts</a> &nbsp;Â·&nbsp;
+  <a href="https://github.com/Yunachz/tokazer/releases"><strong>Windows releases</strong></a> &nbsp;&middot;&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;&middot;&nbsp;
+  <a href="#how-tokazer-counts-usage">How it counts</a> &nbsp;&middot;&nbsp;
   <a href="#build-from-source">Build from source</a>
 </p>
 
@@ -17,11 +17,11 @@
 
 Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccusage/ccusage). It reads local coding agent logs and estimates API costs without an account, an API key or a running server.
 
-**Review the release** · [Source at v0.1.0](https://github.com/Yunachz/tokazer/tree/v0.1.0) · [Verify the ZIP and audit data access](AUDIT.md) · [Contribute and run tests](CONTRIBUTING.md)
+**Review the release** &middot; [Source at v0.1.0](https://github.com/Yunachz/tokazer/tree/v0.1.0) &middot; [Verify the ZIP and audit data access](AUDIT.md) &middot; [Contribute and run tests](CONTRIBUTING.md)
 
 ## Quick start
 
-1. Open [Releases](https://github.com/Yunachz/tokazer/releases) and choose **Tokazer-v0.1.0-windows-x64.zip** under **Assets**. GitHubâ€™s automatic source archives contain code only.
+1. Open [Releases](https://github.com/Yunachz/tokazer/releases) and choose **Tokazer-v0.1.0-windows-x64.zip** under **Assets**. GitHub's automatic source archives contain code only.
 2. Extract the ZIP to a folder you can move. Run **Tokazer.exe** on 64-bit Windows with an OpenGL-capable graphics driver.
 3. Click **Refresh**. Tokazer starts with Codex and the last 14 days. Choose **Today** and **Hourly** to see when usage peaked today.
 
@@ -29,7 +29,7 @@ No installer, separate DLL download, Node.js or Rust toolchain is needed to run 
 
 ### Find the cause of a spike
 
-Select **Est. API (USD)** to locate a costly day. Narrow the date range, then compare **Usage by â†’ Model** with the token totals. A model can account for most of the tokens but a smaller share of the cost when much of its input is cached. Open **Sessions**, sort by **Cost** and select a row to see its breakdown.
+Select **Est. API (USD)** to locate a costly day. Narrow the date range, then compare **Usage by &rarr; Model** with the token totals. A model can account for most of the tokens but a smaller share of the cost when much of its input is cached. Open **Sessions**, sort by **Cost** and select a row to see its breakdown.
 
 <details>
 <summary>Session details in the Mocha theme</summary>
@@ -88,4 +88,4 @@ The desktop application lives in [rust/crates/tokazer](rust/crates/tokazer). The
 
 ## Credits and license
 
-Tokazer is based on [ccusage](https://github.com/ccusage/ccusage) by ryoppippi. The [MIT license](LICENSE) covers ccusage Â© 2025 ryoppippi and Tokazer contributions Â© 2026 Yunachz. The portable ZIP includes third-party notices in `THIRD-PARTY.txt`. Product and model marks belong to their respective owners.
+Tokazer is based on [ccusage](https://github.com/ccusage/ccusage) by ryoppippi. The [MIT license](LICENSE) covers ccusage &copy; 2025 ryoppippi and Tokazer contributions &copy; 2026 Yunachz. The portable ZIP includes third-party notices in `THIRD-PARTY.txt`. Product and model marks belong to their respective owners.
