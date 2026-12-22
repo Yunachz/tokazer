@@ -1,6 +1,6 @@
 [package]
 name = "tokazer"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 publish = false
 license = "MIT"
@@ -10,6 +10,9 @@ name = "Tokazer"
 path = "src/main.rs"
 
 [dependencies]
+tempfile = '3'
+ureq = { version = '3.6.0', default-features = false, features = ['rustls-no-provider','rustls-webpki-roots'] }
+rustls = { version = '0.23', default-features = false, features = ['ring','std','tls12'] }
 ccusage-adapter-codex.workspace = true
 ccusage-adapter-all.workspace = true
 ccusage-adapter-common.workspace = true

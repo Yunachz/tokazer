@@ -213,9 +213,11 @@ fn menu(ui: &mut Ui, d: bool, id: usize, selected: bool, name: &str) -> bool {
             p.circle_filled(pt(-4., -4.), 1.6, color);
         }
         5 => {
-            p.circle_stroke(center, 9., stroke);
-            p.circle_filled(pt(0., -4.), 1.3, color);
-            p.line_segment([pt(0., -1.), pt(0., 5.)], stroke);
+            for (y, x) in [(-6., -3.), (0., 4.), (6., -1.)] {
+                p.line_segment([pt(-9., y), pt(x - 2., y)], stroke);
+                p.line_segment([pt(x + 2., y), pt(9., y)], stroke);
+                p.circle_stroke(pt(x, y), 2., stroke);
+            }
         }
         _ => {
             p.circle_stroke(center, 8., stroke);
@@ -248,7 +250,7 @@ impl App {
                     }
                 }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                    if menu(ui, d, 5, self.page == 5, "About") {
+                    if menu(ui, d, 5, self.page == 5, "Settings") {
                         self.navigate(5, ctx)
                     }
                     if menu(
@@ -306,7 +308,7 @@ impl App {
                             2 => self.sources(ui),
                             3 => self.monitor(ui),
                             4 => self.pricing(ui),
-                            _ => self.about(ui),
+                            _ => self.settings(ui),
                         }
                     });
             });
@@ -449,18 +451,12 @@ pub(crate) fn chart(
     }
     let p = ui.painter();
     let color = highlight(d, metric);
-    text(
-        p,
-        outer.left() + 4.,
-        outer.top() + 9.,
-        if bars {
-            "Usage per update"
-        } else {
-            METRICS[metric]
-        },
-        17.,
-        ink(d),
-    );
+    let title = if bars {
+        format!("{} per update", METRICS[metric])
+    } else {
+        METRICS[metric].to_owned()
+    };
+    text(p, outer.left() + 4., outer.top() + 9., title, 17., ink(d));
 
     res.widget_info(|| {
         WidgetInfo::labeled(
@@ -551,7 +547,8 @@ pub(crate) fn chart(
                 pos2(outer.right() - 4., outer.top() + 10.),
                 Align2::RIGHT_CENTER,
                 format!(
-                    "{date}   ·   {}  {}",
+                    "{}{date}   ·   {}  {}",
+                    if bars { "Seen " } else { "" },
                     stat(*s, metric),
                     if metric == 4 { "USD" } else { "tokens" }
                 ),
@@ -615,6 +612,35 @@ mod tests {
     use super::*;
     use crate::ExportNotice;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn chart_headers_keep_observation_time_with_live_values() {
+        let ctx = Context::default();
+        for live in [false, true] {
+            let mut index = 0;
+            let date = if live { "12:34:56" } else { "2026-12-22" };
+            let points = [(date.to_owned(), Stats::default())];
+            let output = ctx.run(RawInput::default(), |ctx| {
+                CentralPanel::default().show(ctx, |ui| {
+                    chart(ui, false, &points, 0, &mut index, live);
+                });
+            });
+            let labels: Vec<_> = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    epaint::Shape::Text(t) => Some(t.galley.text()),
+                    _ => None,
+                })
+                .collect();
+            assert!(labels.contains(&if live {
+                "Total tokens per update"
+            } else {
+                "Total tokens"
+            }));
+            assert_eq!(labels.iter().any(|s| s.starts_with("Seen 12:34:56")), live);
+        }
+    }
 
     #[test]
     fn success_expires_without_refresh_and_errors_stay_visible() {

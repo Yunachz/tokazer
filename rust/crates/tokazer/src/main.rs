@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod live;
+mod providers;
 mod report;
 mod screens;
 mod ui;
+mod update;
 use ccusage_cli::AGENTS;
 use eframe::egui::{self, Context};
 use report::{Query, Report, View};
@@ -36,7 +38,7 @@ const PAGES: [&str; 6] = [
     "Sources",
     "Live Monitoring",
     "Model pricing",
-    "About",
+    "Settings",
 ];
 const MODELS: &str = include_str!(concat!(env!("OUT_DIR"), "/models.txt"));
 
@@ -99,6 +101,7 @@ struct App {
     live_index: usize,
     live: Option<live::Live>,
     live_query: Query,
+    updates: update::Updates,
     price_map: Option<ccusage_core::PricingMap>,
     price_model: String,
     price_fields: [String; 3],
@@ -106,7 +109,7 @@ struct App {
     price_message: String,
     draft: Query,
     marks: std::collections::BTreeMap<&'static str, egui::TextureHandle>,
-    catalog_cache: Option<(String, Vec<String>)>,
+    catalog_cache: Option<screens::PriceList>,
 }
 
 fn date_range(days: i64, zone: &str) -> (String, String) {
@@ -127,6 +130,7 @@ impl App {
     fn new(ctx: &Context) -> Self {
         ctx.set_theme(egui::Theme::Light);
         ui::setup(ctx);
+        let updates = update::Updates::local();
         let (start, end) = date_range(14, "local");
         Self {
             page: 0,
@@ -138,6 +142,7 @@ impl App {
             ),
             entered: Instant::now(),
             query: Query {
+                pricing: updates.catalog.as_ref().map(|c| c.map.clone()),
                 ids: vec!["codex"],
                 start,
                 end,
@@ -173,6 +178,7 @@ impl App {
             live_index: usize::MAX,
             live: None,
             live_query: Query::default(),
+            updates,
             price_map: None,
             price_model: String::new(),
             price_fields: Default::default(),
@@ -194,7 +200,7 @@ impl App {
         self.status.clear();
         self.export_notice = None;
         if page == 4 {
-            if self.price_map.is_none() {
+            if self.price_map.is_none() && self.query.pricing.is_none() {
                 self.price_map = Some(ccusage_core::PricingMap::load_embedded());
             }
             self.sync_price();
@@ -229,6 +235,7 @@ impl App {
                     zone: self.query.zone.clone(),
                     ids: vec!["codex"],
                     rates: self.query.rates.clone(),
+                    pricing: self.query.pricing.clone(),
                     ..Default::default()
                 };
                 self.start_live_job(ctx)
@@ -295,6 +302,7 @@ impl App {
                             self.updated =
                                 jiff::ZonedDateTime::now().strftime("%H:%M:%S").to_string();
                             self.usage.clear();
+                            self.catalog_cache = None;
                             for row in &r.rows {
                                 let group = self.usage.entry(row.source).or_default();
                                 for (name, stats) in &row.models {
@@ -386,6 +394,14 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         if ctx.style().spacing.interact_size.y != 34. {
             ui::theme(ctx, self.dark);
+        }
+        if self.updates.poll() {
+            self.query.pricing = self.updates.catalog.as_ref().map(|c| c.map.clone());
+            self.price_map = None;
+            self.invalidate_prices();
+            if self.started && self.page <= 1 {
+                self.refresh(ctx);
+            }
         }
         self.poll(ctx);
         self.draw(ctx);

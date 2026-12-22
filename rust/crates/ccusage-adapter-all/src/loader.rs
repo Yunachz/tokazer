@@ -24,6 +24,7 @@ pub fn selected_rows(
     shared: &SharedArgs,
     ids: &[&str],
     kind: LoadKind,
+    catalog: Option<&std::sync::Arc<PricingMap>>,
 ) -> Result<Vec<(&'static str, ccusage_adapter_common::source::LoadedRows)>> {
     if !shared.offline
         || ids
@@ -36,7 +37,7 @@ pub fn selected_rows(
     }
     let args = BTreeMap::new();
     let selected = plan::built_ins(shared, &args, |id| ids.contains(&id));
-    let prices = load_pricing(&selected);
+    let prices = pricing::with_catalog(&selected, catalog);
     let specs = plan::load_specs(kind, &selected, &prices);
     let mut progress = crate::progress::UsageLoadProgress::new(false);
     Ok(rows::load_agent_rows_parallel(specs, &mut progress)?
