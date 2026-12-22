@@ -1,0 +1,31 @@
+[package]
+name = "tokazer"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+license = "MIT"
+
+[[bin]]
+name = "Tokazer"
+path = "src/main.rs"
+
+[dependencies]
+ccusage-adapter-codex.workspace = true
+ccusage-adapter-all.workspace = true
+ccusage-adapter-common.workspace = true
+ccusage-cli.workspace = true
+ccusage-core.workspace = true
+ccusage-pricing-snapshots.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+eframe = { version = "0.31.1", default-features = false, features = ["accesskit", "default_fonts", "glow", "x11"] }
+notify = "8.2"
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+
+[build-dependencies]
+winresource = "0.1"
+serde_json.workspace = true
+
+[lints]
+workspace = true

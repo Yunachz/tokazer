@@ -1,0 +1,38 @@
+# Tokazer 0.1.0 for Windows x64
+
+Explore coding agent usage and estimate API costs from local logs. Tokazer is a portable desktop app built on [ccusage](https://github.com/ccusage/ccusage).
+
+## Start here
+
+1. Extract the ZIP. Open **Tokazer.exe** on 64-bit Windows with a working OpenGL graphics driver. You do not need an installer, a separate DLL pack, Rust or Node.js.
+2. Click **Refresh** to read the last 14 days of Codex activity. If the report is empty, choose **All time** and check for JSONL or ZST session files under `CODEX_HOME` or the default `%USERPROFILE%\.codex` folder.
+3. Select **Today** and **Hourly** to inspect today’s activity. Select a metric above the chart to switch between tokens and estimated cost. Hover over a point or focus the chart and use the arrow keys.
+
+To move Tokazer, close the app and copy the extracted folder. The app reads logs available on the destination computer. Settings and rate overrides expire when you close the window.
+
+## Explore a report
+
+- **Overview** lets you filter by model, date range and time zone. The chart shows only periods with reported activity. Weeks start on Monday. Hourly requires Codex alone. Switch intervals in memory and click **Refresh** to load new data.
+- **Sessions** lets you search and sort by activity, tokens, cost or model. Select a row for details. **Copy ID** copies the full identifier. Click outside the dialog, press Escape or choose **Close** to dismiss it.
+- **Sources** controls which logs Tokazer reads. Change the selection and click **Apply & refresh**. Codex is the verified source for this release. Other adapters use upstream defaults and have not been tested in this desktop build.
+- **Export** saves filtered records as CSV or JSON. Hourly exports contain hourly rows. Weekly and monthly views export daily rows. Session exports include identifiers and activity times. Review them before sharing.
+
+## Monitor new activity
+
+Open **Live Monitoring** and select **Allow and start**. Tokazer establishes a baseline using existing Codex session folders. File changes trigger updates. The chart records when Tokazer observed each change, so imported history can appear as new activity.
+
+Monitoring continues across tabs. Turn off the **Monitor** switch, change the applied report sources or model filter, or exit Tokazer to stop. Closing the window ends the process.
+
+## Understand cost estimates
+
+Cached input and uncached input are separate. Reasoning tokens are included in output. The app uses bundled LiteLLM and models.dev pricing with no automatic downloads. USD estimates may differ from your bill. Missing rates can produce **N/A** or partial totals. Check the `missing` flag in JSON.
+
+In **Model pricing**, choose a source or search the **Full catalog**. Enter USD per million tokens and select **Apply rates**. Blank fields inherit catalog rates. Overrides apply across sources for the same model ID. A running monitor keeps its original rates. Context tiers and cache writes can affect the final estimate.
+
+## Privacy and license
+
+Tokazer processes reports locally and sends no telemetry. The GitHub link in **About** opens the project in your browser.
+
+[Project and updates](https://github.com/Yunachz/tokazer/releases) · [Source code](https://github.com/Yunachz/tokazer)
+
+MIT. Copyright (c) 2025 ryoppippi for ccusage and (c) 2026 Yunachz for Tokazer contributions. Keep LICENSE and THIRD-PARTY.txt with the application when sharing it.

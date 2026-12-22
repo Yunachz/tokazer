@@ -1,0 +1,6 @@
+/.cache/
+/dist/
+/rust/target/
+.env
+*.log
+*.pdb
