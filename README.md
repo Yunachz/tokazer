@@ -1,13 +1,17 @@
 <p align="center"><img src=".github/tokazer/icon.svg" width="72" height="72" alt=""></p>
 <h1 align="center">Tokazer</h1>
-<p align="center">See where your coding tokens go, from a month of work down to a single session.</p>
 <p align="center">
-  <strong>Windows x64</strong> &nbsp;&middot;&nbsp; Portable &nbsp;&middot;&nbsp; Offline &nbsp;&middot;&nbsp; MIT
+  <a href="https://github.com/Yunachz/tokazer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Yunachz/tokazer?logo=github&amp;color=5865D8"></a>
+  <a href="https://github.com/Yunachz/tokazer/releases"><img alt="Total release asset downloads" src="https://img.shields.io/github/downloads/Yunachz/tokazer/total?color=138578"></a>
+  <a href="#quick-start"><img alt="Windows x64 portable" src="https://img.shields.io/badge/Windows-x64%20portable-2576B9"></a>
+  <a href="#build-from-source"><img alt="Rust stable" src="https://img.shields.io/badge/Rust-stable-B55335?logo=rust"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Yunachz/tokazer?color=8356B2"></a>
 </p>
+<p align="center">Track coding agent tokens and estimated API costs on Windows, down to a single session.</p>
 <p align="center">
-  <a href="https://github.com/Yunachz/tokazer/releases"><strong>Windows releases</strong></a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.zip"><strong>Download v0.1.1 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;&middot;&nbsp;
-  <a href="#how-tokazer-counts-usage">How it counts</a> &nbsp;&middot;&nbsp;
+  <a href="AUDIT.md">Verify the download</a> &nbsp;&middot;&nbsp;
   <a href="#build-from-source">Build from source</a>
 </p>
 
@@ -17,11 +21,11 @@
 
 Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccusage/ccusage). It reads local coding agent logs and estimates API costs without an account, an API key or a running server.
 
-**Review the release** &middot; [Source at v0.1.0](https://github.com/Yunachz/tokazer/tree/v0.1.0) &middot; [Verify the ZIP and audit data access](AUDIT.md) &middot; [Contribute and run tests](CONTRIBUTING.md)
+**New in [v0.1.1](https://github.com/Yunachz/tokazer/releases/tag/v0.1.1)** &middot; Browse prices for all 20 agents without opening their logs. Update prices on demand in [Settings](#update-pricing), or keep using the bundled rates offline.
 
 ## Quick start
 
-1. Open [Releases](https://github.com/Yunachz/tokazer/releases) and choose **Tokazer-v0.1.0-windows-x64.zip** under **Assets**. GitHub's automatic source archives contain code only.
+1. Download the [portable ZIP](https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.zip). To verify it, download the [SHA-256 checksums](https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.sha256) and follow the [verification steps](AUDIT.md#verify-a-download).
 2. Extract the ZIP to a folder you can move. Run **Tokazer.exe** on 64-bit Windows with an OpenGL-capable graphics driver.
 3. Click **Refresh**. Tokazer starts with Codex and the last 14 days. Choose **Today** and **Hourly** to see when usage peaked today.
 
@@ -46,15 +50,16 @@ Select **Est. API (USD)** to locate a costly day. Narrow the date range, then co
 | Sessions | Search by session ID or model, sort by usage and inspect reasoning tokens. |
 | Sources | Choose which sources to read, then select **Apply & refresh**. |
 | Live Monitoring | Choose **Allow and start** to watch new Codex activity. Switch **Monitor** off to stop. |
-| Model pricing | Review built-in rates and try custom prices per million tokens. |
+| Model pricing | Browse models by agent or search the full catalog. Try custom prices per million tokens. |
+| Settings | Update both pricing sources manually, check the app version or read the license. |
 
-**Source coverage.** Codex is the default and the source tested for v0.1.0. Hourly charts require Codex alone. Live Monitoring watches Codex only. Other source adapters are available through ccusage and have not been verified in this desktop release.
+**Source coverage.** Codex is the default and the source tested for v0.1.1. Hourly charts require Codex alone. Live Monitoring watches Codex only. Other source adapters are available through ccusage and have not been verified in this desktop release.
 
 ## How Tokazer counts usage
 
 - **Tokens.** Cached input is separate from uncached input. Reasoning is included in output. Adding it again would inflate the total.
 - **Time.** The chart shows periods with reported activity. Gaps in the logs do not appear as zeroes. Weeks start on Monday.
-- **Cost.** USD estimates use bundled LiteLLM and models.dev pricing. They can differ from your bill. Missing rates can produce partial totals or **N/A**. Prices do not update over the network.
+- **Cost.** USD estimates use bundled LiteLLM and models.dev pricing. They can differ from your bill. Missing rates can produce partial totals or **N/A**. Manual updates are available in Settings.
 - **Exports.** Save filtered results as CSV or JSON. Hourly exports contain hourly rows. Weekly and monthly charts export the underlying daily rows. Sessions exports contain session records.
 
 <details>
@@ -65,6 +70,23 @@ Select **Est. API (USD)** to locate a costly day. Narrow the date range, then co
 Overrides apply to the same model ID across sources until you exit. A running monitor keeps the rates it started with.
 
 </details>
+
+## Browse model prices
+
+In **Model pricing**, pick an agent to see the models from its report first. You can browse any agent without enabling it in **Sources**.
+
+- **Token counts** show actual usage in the loaded report.
+- **Catalog** marks suggestions from provider listings or model families. Check your agent for availability.
+- **Shared models** appear for multi-provider agents when no model family is known.
+- **Full catalog** lets you scroll or search every model ID without loading a report.
+
+## Update pricing
+
+Open **Settings** and click **Update pricing** to fetch [LiteLLM](https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json) and [models.dev](https://models.dev/api.json) once. There are no automatic update checks. The hosts can see your IP address. Requests contain no session data, model selection, custom rates or account credentials.
+
+Tokazer uses LiteLLM as the primary catalog and models.dev for fallback prices and missing context tiers. Each model ID appears once in catalog search. Provider-specific IDs can have different prices. Custom rates take priority. Running monitors retain their starting rates until restarted.
+
+The app replaces `tokazer-pricing.json` beside the executable only after both catalogs pass validation. Keep the folder writable and copy this file with the EXE to carry updated prices. A failed update keeps the previous rates. Close Tokazer and remove the file to restore bundled pricing. Startup reads the file locally and falls back to bundled rates if it is invalid.
 
 ## Privacy and portability
 
@@ -83,6 +105,8 @@ Use PowerShell 7, Rust Stable via rustup with the x64 MSVC target, Visual Studio
 ```
 
 The first build downloads dependencies and a pinned pricing snapshot. After the cache is populated, run `./build-tokazer.ps1 -Offline`. The build keeps Cargo dependencies in `.cache/cargo-home`, intermediate files in `rust/target` and the portable package in `dist`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and [AUDIT.md](AUDIT.md) for data access and network behavior.
 
 The desktop application lives in [rust/crates/tokazer](rust/crates/tokazer). The shared Rust libraries and source adapters come from [ccusage](https://github.com/ccusage/ccusage/tree/e7c7bd150e53b876e7a13e2cecc096f0d1417e45). The desktop distribution does not include a ccusage command-line executable or telemetry service.
 
