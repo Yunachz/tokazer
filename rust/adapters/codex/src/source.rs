@@ -67,9 +67,15 @@ fn load_rows(request: &LoadRequest<'_>) -> Result<LoadedRows> {
 }
 
 /// Local hourly breakdown using the same replay, deduplication and pricing as daily rows.
-pub fn load_hourly(shared: &ccusage_core::cli::SharedArgs) -> Result<LoadedRows> {
+pub fn load_hourly(
+    shared: &ccusage_core::cli::SharedArgs,
+    catalog: Option<&PricingMap>,
+) -> Result<LoadedRows> {
     let diagnostics = Diagnostics::new("codex");
-    let pricing = PricingMap::load_with_overrides(true, false, shared.pricing_overrides.iter());
+    let pricing = match catalog {
+        Some(base) => base.with_user_overrides(shared.pricing_overrides.iter()),
+        None => PricingMap::load_with_overrides(true, false, shared.pricing_overrides.iter()),
+    };
     let (groups, detected) = crate::aggregate::load_groups_from_sources_with_diagnostics(
         &crate::paths::codex_usage_sources()?,
         shared,

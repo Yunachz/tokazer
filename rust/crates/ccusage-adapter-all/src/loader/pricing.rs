@@ -36,6 +36,13 @@ fn cached_pricing_map(
 }
 
 pub(super) fn load_pricing(sources: &[RunSource<'_>]) -> BTreeMap<&'static str, Arc<PricingMap>> {
+    with_catalog(sources, None)
+}
+
+pub(super) fn with_catalog(
+    sources: &[RunSource<'_>],
+    catalog: Option<&Arc<PricingMap>>,
+) -> BTreeMap<&'static str, Arc<PricingMap>> {
     let needs_pricing = |source: &&RunSource<'_>| {
         source.source().uses_shared_pricing() && source.shared.mode != crate::cli::CostMode::Display
     };
@@ -46,11 +53,13 @@ pub(super) fn load_pricing(sources: &[RunSource<'_>]) -> BTreeMap<&'static str, 
         .collect::<BTreeSet<_>>();
     let mut result = BTreeMap::new();
     for offline in modes {
-        let base = Arc::new(PricingMap::load_with_overrides(
-            offline,
-            crate::log_level() != Some(0),
-            std::iter::empty(),
-        ));
+        let base = catalog.cloned().unwrap_or_else(|| {
+            Arc::new(PricingMap::load_with_overrides(
+                offline,
+                crate::log_level() != Some(0),
+                std::iter::empty(),
+            ))
+        });
         let mut cached = Vec::new();
         for source in sources
             .iter()

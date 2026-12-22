@@ -6,6 +6,34 @@ use crate::{
 use eframe::egui::*;
 use std::collections::BTreeSet;
 
+pub(super) struct PriceList {
+    source: &'static str,
+    search: String,
+    names: std::sync::Arc<Vec<String>>,
+    shared: bool,
+}
+
+// Family suggestions are for browsing rates, never a restriction on report models.
+fn related(source: &str, name: &str) -> Option<bool> {
+    let id = name.rsplit('/').next().unwrap_or(name);
+    Some(match source {
+        "codex" => ["gpt-", "chatgpt-", "codex", "o1", "o3", "o4"]
+            .iter()
+            .any(|p| id.starts_with(p)),
+        "claude" => id.starts_with("claude"),
+        "gemini" => id.starts_with("gemini"),
+        "antigravity" => {
+            id.starts_with("gemini") || id.starts_with("claude") || id.starts_with("gpt-")
+        }
+        "kimi" => id.starts_with("kimi") || id.starts_with("moonshot"),
+        "qwen" => id.starts_with("qwen"),
+        "grok" => id.starts_with("grok"),
+        "zcode" => id.starts_with("glm"),
+        "dsh" => id.starts_with("deepseek"),
+        _ => return None,
+    })
+}
+
 impl App {
     pub(crate) fn toolbar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
@@ -233,18 +261,15 @@ impl App {
                     self.rebuild();
                     ui.ctx().request_repaint();
                 }
-                if ui.available_width() > 190. {
-                    label(ui, "Reported periods only", d);
-                }
-                if self.view.total.written > 0 {
-                    label(
-                        ui,
-                        format!("Cache write: {}", num(self.view.total.written)),
-                        d,
-                    );
-                }
             });
             chart(ui, d, &points, self.metric, &mut self.chart_index, false);
+            if self.view.total.written > 0 {
+                label(
+                    ui,
+                    format!("Cache write: {}", num(self.view.total.written)),
+                    d,
+                );
+            }
         });
         ui.add_space(5.);
         panel(d).show(ui, |ui| {
@@ -481,6 +506,7 @@ impl App {
             self.stop_live();
             self.model.clear();
             self.usage.clear();
+            self.catalog_cache = None;
             self.query.ids = self.selection.clone();
             self.price_source = self.query.ids.first().copied().unwrap_or("");
             self.price_search.clear();
@@ -672,11 +698,6 @@ impl App {
                 .collect::<Vec<_>>();
             panel(d).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                label(
-                    ui,
-                    format!("{} per update   ·   observation time", METRICS[self.metric]),
-                    d,
-                );
                 chart(ui, d, &points, self.metric, &mut self.live_index, true);
             });
             panel(d).show(ui, |ui| {
@@ -686,7 +707,7 @@ impl App {
                     ui,
                     &[
                         "Model",
-                        "Time",
+                        "Observed",
                         "Total tokens",
                         "Input",
                         "Cached",
@@ -716,8 +737,10 @@ impl App {
         }
     }
     fn original(&self) -> [Option<f64>; 3] {
-        self.price_map
-            .as_ref()
+        self.query
+            .pricing
+            .as_deref()
+            .or(self.price_map.as_ref())
             .and_then(|m| m.find(&self.price_model))
             .map(|p| [p.input, p.cache_read_rate_at(p.input), p.output].map(|v| Some(v * 1e6)))
             .unwrap_or([None; 3])
@@ -758,37 +781,124 @@ impl App {
         self.pick_price(next);
     }
 
-    fn model_choices(&self) -> Vec<String> {
-        let needle = self.price_search.trim().to_lowercase();
-        let matches = |n: &str| needle.is_empty() || n.to_lowercase().contains(&needle);
-        if self.price_source.is_empty() {
-            let mut result = self
-                .query
-                .rates
-                .keys()
-                .filter(|n| matches(n))
-                .cloned()
-                .collect::<Vec<_>>();
-            if !needle.is_empty() {
-                result.extend(
-                    crate::MODELS
-                        .lines()
-                        .filter(|n| matches(n) && !self.query.rates.contains_key(*n))
-                        .take(50)
-                        .map(String::from),
-                );
-            }
-            return result;
+    #[cfg(test)]
+    pub(crate) fn check_source_lists(&mut self) {
+        for agent in AGENTS {
+            self.price_source = agent.name;
+            let choices = self.model_choices();
+            println!(
+                "{} {} shared={}",
+                agent.name,
+                choices.names.len(),
+                choices.shared
+            );
+            assert!(!choices.names.is_empty(), "{}", agent.name);
+            assert_eq!(
+                choices.names.len(),
+                choices
+                    .names
+                    .iter()
+                    .map(|s| s.to_lowercase())
+                    .collect::<BTreeSet<_>>()
+                    .len()
+            );
         }
-        let mut entries = self
+    }
+
+    fn model_choices(&self) -> PriceList {
+        let source = self.price_source;
+        let needle = self.price_search.trim().to_lowercase();
+        let catalog = self.updates.catalog.as_ref();
+        let groups = match catalog {
+            Some(c) => &c.source_models,
+            None => crate::update::bundled_sources(),
+        };
+        let provider = groups.get(source).filter(|ids| !ids.is_empty());
+        let multi = !source.is_empty() && provider.is_none() && related(source, "").is_none();
+        let families = self
             .usage
-            .get(self.price_source)
+            .get(source)
             .into_iter()
-            .flatten()
-            .filter(|(n, _)| matches(n))
+            .flat_map(|m| m.keys())
+            .filter_map(|id| model_brand(id))
+            .collect::<BTreeSet<_>>();
+        let shared = multi && families.is_empty();
+        let mut seen = BTreeSet::new();
+        let mut names = Vec::new();
+        let mut add = |id: &str, observed: bool| {
+            let key = id.to_lowercase();
+            if !key.contains(&needle) {
+                return;
+            }
+            if !observed && !source.is_empty() {
+                let matches = provider.map_or_else(
+                    || {
+                        related(source, &key).unwrap_or_else(|| {
+                            shared || model_brand(&key).is_some_and(|f| families.contains(f))
+                        })
+                    },
+                    |ids| ids.contains(&key),
+                );
+                if !matches {
+                    return;
+                }
+            }
+            if seen.insert(key) {
+                names.push(id.to_owned());
+            }
+        };
+        let mut used = self
+            .usage
+            .iter()
+            .filter(|(id, _)| source.is_empty() || **id == source)
+            .flat_map(|(_, models)| models.iter())
             .collect::<Vec<_>>();
-        entries.sort_by_key(|(_, v)| std::cmp::Reverse(v.total));
-        entries.into_iter().map(|(n, _)| n.clone()).collect()
+        used.sort_by_key(|(_, stats)| std::cmp::Reverse(stats.total));
+        for (id, _) in used {
+            add(id, true);
+        }
+        for id in self.query.rates.keys() {
+            add(id, false);
+        }
+        let ids = catalog.map_or(crate::MODELS, |c| c.names.as_str());
+        for qualified in [false, true] {
+            for id in ids.lines().filter(|id| id.contains('/') == qualified) {
+                add(id, false);
+            }
+        }
+        PriceList {
+            source,
+            search: self.price_search.clone(),
+            names: std::sync::Arc::new(names),
+            shared,
+        }
+    }
+
+    fn price_source_icon(&mut self, ui: &Ui, response: &Response, source: &'static str) {
+        if !ui.is_rect_visible(response.rect) {
+            return;
+        }
+        let center = response.rect.left_center() + vec2(ui.spacing().button_padding.x + 10., 0.);
+        if source.is_empty() {
+            for x in [-4.5, 4.5] {
+                for y in [-4.5, 4.5] {
+                    ui.painter().rect_stroke(
+                        Rect::from_center_size(center + vec2(x, y), Vec2::splat(6.5)),
+                        1.5,
+                        Stroke::new(1.4_f32, ink(self.dark)),
+                        StrokeKind::Inside,
+                    );
+                }
+            }
+        } else {
+            let texture = mark(&mut self.marks, ui.ctx(), Some(source));
+            paint_mark(ui.painter(), texture, center, 20., self.dark);
+        }
+    }
+
+    fn price_source_option(&mut self, ui: &mut Ui, id: &'static str, name: &str) {
+        let row = ui.selectable_value(&mut self.price_source, id, price_source_label(ui, name));
+        self.price_source_icon(ui, &row, id);
     }
 
     pub(crate) fn pricing(&mut self, ui: &mut Ui) {
@@ -806,16 +916,20 @@ impl App {
                         .iter()
                         .find(|a| a.name == old)
                         .map_or("Full catalog", |a| a.label);
-                    ComboBox::from_id_salt("price-source")
+                    let dropdown = ComboBox::from_id_salt("price-source")
                         .width(ui.available_width())
-                        .selected_text(title)
+                        .selected_text(price_source_label(ui, title))
+                        .truncate()
                         .show_ui(ui, |ui| {
-                            for a in AGENTS.iter().filter(|a| self.query.ids.contains(&a.name)) {
-                                ui.selectable_value(&mut self.price_source, a.name, a.label);
-                            }
+                            self.price_source_option(ui, "", "Full catalog");
                             ui.separator();
-                            ui.selectable_value(&mut self.price_source, "", "Full catalog");
+                            let mut agents = AGENTS.iter().collect::<Vec<_>>();
+                            agents.sort_by_key(|a| (!self.usage.contains_key(a.name), a.label));
+                            for a in agents {
+                                self.price_source_option(ui, a.name, a.label);
+                            }
                         });
+                    self.price_source_icon(ui, &dropdown.response, old);
                     if old != self.price_source {
                         self.price_search.clear();
                         self.pick_price(String::new());
@@ -827,34 +941,24 @@ impl App {
                             .margin(vec2(5., 6.))
                             .hint_text("Search models"),
                     );
-                    let list = if self.price_source.is_empty() {
-                        if self
-                            .catalog_cache
-                            .as_ref()
-                            .is_none_or(|(key, _)| key != &self.price_search)
-                        {
-                            self.catalog_cache =
-                                Some((self.price_search.clone(), self.model_choices()));
-                        }
-                        self.catalog_cache
-                            .as_ref()
-                            .map(|(_, v)| v.clone())
-                            .unwrap_or_default()
-                    } else {
-                        self.model_choices()
+                    if self.catalog_cache.as_ref().is_none_or(|c| {
+                        c.source != self.price_source || c.search != self.price_search
+                    }) {
+                        self.catalog_cache = Some(self.model_choices());
+                    }
+                    let Some(cache) = self.catalog_cache.as_ref() else {
+                        return;
                     };
+                    let list = cache.names.clone();
                     let full = self.price_source.is_empty();
-                    label(
-                        ui,
-                        if full {
-                            "Catalog search · up to 50 results".into()
-                        } else if list.len() == 1 {
-                            "1 model in this report".into()
-                        } else {
-                            format!("{} models in this report", list.len())
-                        },
-                        d,
-                    );
+                    let kind = if full {
+                        "models"
+                    } else if cache.shared {
+                        "shared models"
+                    } else {
+                        "related models"
+                    };
+                    label(ui, format!("{} {kind}", num(list.len() as u64)), d);
                     if full
                         && !self.price_search.trim().is_empty()
                         && !list.iter().any(|s| s == self.price_search.trim())
@@ -863,23 +967,14 @@ impl App {
                         self.pick_price(self.price_search.trim().into())
                     }
                     if list.is_empty() {
-                        label(
-                            ui,
-                            if !self.price_search.is_empty() {
-                                "No matching models."
-                            } else if full {
-                                "Enter a model name or ID."
-                            } else {
-                                "Load usage in Overview or choose Full catalog."
-                            },
-                            d,
-                        );
+                        label(ui, "No matching models.", d);
                     }
+                    let row_height = if full { 36. } else { 46. };
                     ScrollArea::vertical()
                         .id_salt(("prices", self.price_source, &self.price_search))
                         .max_height(height - 208.)
-                        .show(ui, |ui| {
-                            for n in list {
+                        .show_rows(ui, row_height, list.len(), |ui, range| {
+                            for n in list[range].iter().cloned() {
                                 let title = if self.query.rates.contains_key(&n) {
                                     format!("• {n}")
                                 } else {
@@ -890,7 +985,7 @@ impl App {
                                 let usage =
                                     self.usage.get(self.price_source).and_then(|m| m.get(&n));
                                 let (row, res) = ui.allocate_exact_size(
-                                    vec2(ui.available_width(), if full { 36. } else { 54. }),
+                                    vec2(ui.available_width(), row_height),
                                     Sense::click(),
                                 );
                                 res.widget_info(|| {
@@ -915,13 +1010,23 @@ impl App {
                                 }
                                 let texture = mark(&mut self.marks, ui.ctx(), model_brand(&n));
                                 paint_mark(&p, texture, row.left_center() + vec2(19., 0.), 22., d);
-                                text(&p, row.left() + 36., row.top() + 17., title, 15., color);
-                                if let Some(stats) = usage {
+                                text(
+                                    &p,
+                                    row.left() + 36.,
+                                    row.top() + if full { 18. } else { 14. },
+                                    title,
+                                    15.,
+                                    color,
+                                );
+                                if !full {
                                     text(
                                         &p,
                                         row.left() + 36.,
-                                        row.top() + 37.,
-                                        format!("{} tokens", num(stats.total)),
+                                        row.top() + 33.,
+                                        usage.map_or_else(
+                                            || "Catalog".into(),
+                                            |stats| format!("{} tokens", num(stats.total)),
+                                        ),
                                         13.,
                                         dim(d),
                                     );
@@ -1142,12 +1247,7 @@ impl App {
                         }
                     });
                     if old != self.query.rates.get(&self.price_model).copied() {
-                        self.catalog_cache = None;
-                        self.pending = None;
-                        self.active = None;
-                        self.updated.clear();
-                        self.view = View::default();
-                        self.report = Report::default();
+                        self.invalidate_prices();
                     }
                     label(
                         ui,
@@ -1171,7 +1271,59 @@ impl App {
             d,
         );
     }
-    pub(crate) fn about(&mut self, ui: &mut Ui) {
+    pub(crate) fn invalidate_prices(&mut self) {
+        self.catalog_cache = None;
+        self.pending = None;
+        self.active = None;
+        self.updated.clear();
+        self.view = View::default();
+        self.report = Report::default();
+        self.detail = None;
+    }
+
+    pub(crate) fn settings(&mut self, ui: &mut Ui) {
+        let d = self.dark;
+        panel(d).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            let busy = self.updates.busy();
+            ui.horizontal(|ui| {
+                ui.heading("Model pricing");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui
+                        .add_enabled_ui(!busy, |ui| {
+                            action(
+                                ui,
+                                if busy {
+                                    "Updating..."
+                                } else {
+                                    "Update pricing"
+                                },
+                            )
+                        })
+                        .inner
+                        .on_hover_text("Fetch both catalogs once and save beside Tokazer.exe. No usage data is sent. Live sessions keep their starting rates.")
+                        .clicked()
+                    {
+                        self.updates.start(ui.ctx().clone());
+                    }
+                });
+            });
+            let status = self.updates.catalog.as_ref().map_or_else(
+                || "Bundled rates".to_owned(),
+                |c| format!("Updated {}", c.date),
+            );
+            label(ui, format!("LiteLLM + models.dev   \u{b7}   {status}"), d);
+            if !self.updates.message.is_empty() {
+                ui.strong(self.updates.message);
+            }
+        });
+        ui.add_space(12.);
+        ui.heading("About");
+        ui.add_space(4.);
+        self.about(ui);
+    }
+
+    fn about(&mut self, ui: &mut Ui) {
         let d = self.dark;
         panel(d).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
@@ -1265,6 +1417,20 @@ fn stop_switch(ui: &mut Ui, d: bool) -> bool {
         .on_hover_text("Stop monitoring")
         .clicked()
 }
+fn price_source_label(ui: &Ui, name: &str) -> eframe::egui::text::LayoutJob {
+    let mut job = eframe::egui::text::LayoutJob::default();
+    // Leave room for a 20-point icon without adding whitespace to the accessible name.
+    job.append(
+        name,
+        28.,
+        eframe::egui::TextFormat::simple(
+            TextStyle::Button.resolve(ui.style()),
+            Color32::PLACEHOLDER,
+        ),
+    );
+    job
+}
+
 fn model_brand(name: &str) -> Option<&'static str> {
     let lower = name.to_ascii_lowercase();
     let model = lower.rsplit('/').next()?;
@@ -1509,6 +1675,50 @@ mod tests {
         });
     }
     #[test]
+    fn settings_show_one_pricing_line_and_about_without_downloading() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        app.updates = Default::default();
+        for width in [780., 1160.] {
+            for dark in [false, true] {
+                app.dark = dark;
+                crate::ui::theme(&ctx, dark);
+                let output = ctx.run(
+                    RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            Pos2::ZERO,
+                            vec2(width - 250., 620.),
+                        )),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        CentralPanel::default().show(ctx, |ui| app.settings(ui));
+                    },
+                );
+                let labels: Vec<_> = output
+                    .shapes
+                    .iter()
+                    .filter_map(|s| match &s.shape {
+                        epaint::Shape::Text(t) => Some(t.galley.text()),
+                        _ => None,
+                    })
+                    .collect();
+                assert!(labels.contains(&"Update pricing"), "{labels:?}");
+                assert!(labels.contains(&"About"));
+                assert_eq!(
+                    labels
+                        .iter()
+                        .filter(|t| t.contains("LiteLLM") && t.contains("Bundled rates"))
+                        .count(),
+                    1
+                );
+                assert!(!labels.iter().any(|t| t.contains("Fetch both catalogs")));
+                assert!(!app.updates.busy());
+            }
+        }
+    }
+
+    #[test]
     fn session_backdrop_dismisses_without_click_through() {
         let ctx = Context::default();
         let mut app = App::new(&ctx);
@@ -1588,7 +1798,66 @@ mod tests {
     }
 
     #[test]
-    fn prices_only_show_report_models_for_the_chosen_source() {
+    fn pricing_source_rows_render_their_icons_before_the_label() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        for dark in [false, true] {
+            app.dark = dark;
+            crate::ui::theme(&ctx, dark);
+            for a in AGENTS {
+                let output = ctx.run(RawInput::default(), |ctx| {
+                    CentralPanel::default()
+                        .show(ctx, |ui| app.price_source_option(ui, a.name, a.label));
+                });
+                let icon = output
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        epaint::Shape::Mesh(m) if m.texture_id == app.marks[a.name].id() => {
+                            Some(m.calc_bounds())
+                        }
+                        _ => None,
+                    })
+                    .unwrap();
+                let name = output
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        epaint::Shape::Text(t) if t.galley.text() == a.label => {
+                            Some(t.pos.x + t.galley.rows[0].glyphs[0].pos.x)
+                        }
+                        _ => None,
+                    })
+                    .unwrap();
+                assert!(icon.right() + 4. <= name, "{}", a.name);
+            }
+        }
+    }
+
+    #[test]
+    fn full_catalog_renders_without_search_or_loading_logs() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        app.price_source = "";
+        for _ in 0..2 {
+            pointer_frame(&ctx, None, |ui| app.pricing(ui));
+        }
+        assert!(app.catalog_cache.as_ref().unwrap().names.len() > 1000);
+        assert!(!app.started && app.rx.is_none());
+        app.price_source = "gemini";
+        pointer_frame(&ctx, None, |ui| app.pricing(ui));
+        let list = app.catalog_cache.as_ref().unwrap();
+        assert_eq!(list.source, "gemini");
+        assert!(
+            list.names
+                .iter()
+                .all(|id| id.to_lowercase().contains("gemini"))
+        );
+        assert_eq!(app.query.ids, ["codex"]);
+    }
+
+    #[test]
+    fn pricing_prioritizes_report_models_and_browses_all_sources() {
         let mut app = App::new(&Context::default());
         for (id, model, total) in [
             ("codex", "small", 4),
@@ -1605,17 +1874,44 @@ mod tests {
         }
         app.sync_price();
         assert_eq!(app.price_model, "large");
-        assert_eq!(app.model_choices(), ["large", "small"]);
-        app.price_search = "SM".into();
-        assert_eq!(app.model_choices(), ["small"]);
+        let choices = app.model_choices();
+        assert_eq!(choices.names[..2], ["large", "small"]);
+        assert!(!choices.names.iter().any(|s| s == "unrelated"));
+        app.price_search = "SMALL".into();
+        assert_eq!(app.model_choices().names[0], "small");
         app.price_search.clear();
         app.price_source = "fixture";
         app.sync_price();
         assert_eq!(app.price_model, "unrelated");
         app.price_source = "";
-        assert!(app.model_choices().is_empty());
+        let all = app.model_choices();
+        assert!(all.names.len() > 1000);
+        app.check_source_lists();
+        app.price_source = "goose";
+        app.usage
+            .entry("goose")
+            .or_default()
+            .insert("claude-demo".into(), report::Stats::default());
+        let choices = app.model_choices();
+        assert!(!choices.shared);
+        assert!(
+            choices
+                .names
+                .iter()
+                .all(|id| model_brand(id) == Some("claude"))
+        );
+        assert_eq!(app.query.ids, ["codex"]);
+        assert!(!app.started);
+        app.price_source = "claude";
+        assert!(
+            app.model_choices()
+                .names
+                .iter()
+                .all(|s| s.to_lowercase().contains("claude"))
+        );
+        app.price_source = "";
         app.price_search = "gpt".into();
-        assert!((1..=50).contains(&app.model_choices().len()));
+        assert!(app.model_choices().names.len() > 50);
     }
 
     #[test]

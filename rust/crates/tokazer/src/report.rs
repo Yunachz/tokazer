@@ -7,6 +7,7 @@ use std::path::Path;
 pub(crate) type Rates = BTreeMap<String, [Option<f64>; 3]>;
 #[derive(Clone, Default)]
 pub(crate) struct Query {
+    pub(crate) pricing: Option<std::sync::Arc<ccusage_core::PricingMap>>,
     pub(crate) ids: Vec<&'static str>,
     pub(crate) start: String,
     pub(crate) end: String,
@@ -158,9 +159,10 @@ impl Query {
             if self.ids != ["codex"] {
                 return Err("Choose Codex alone for hourly usage.".into());
             }
-            ccusage_adapter_codex::load_hourly(&args).map(|rows| vec![("codex", rows)])
+            ccusage_adapter_codex::load_hourly(&args, self.pricing.as_deref())
+                .map(|rows| vec![("codex", rows)])
         } else {
-            ccusage_adapter_all::selected_rows(&args, &self.ids, kind)
+            ccusage_adapter_all::selected_rows(&args, &self.ids, kind, self.pricing.as_ref())
         }
         .map_err(
             |_| "Could not read the selection. Check file permissions or try a single source.",

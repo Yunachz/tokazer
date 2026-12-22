@@ -116,6 +116,26 @@ impl PricingMap {
         }
     }
 
+    /// Build an offline map using the same precedence as the packaged tables.
+    pub fn from_catalogs(lite: &str, models: &str) -> Option<(Self, String)> {
+        let mut primary = Self::default();
+        let mut fallback = Self::default();
+        // Reject empty or drastically truncated catalogs before replacing a working copy.
+        if primary.load_json(lite) < 100 || fallback.load_models_dev_json_missing(models)? < 100 {
+            return None;
+        }
+        primary.complete_layers(&fallback);
+        let mut ids = std::collections::BTreeMap::new();
+        for (_, key) in primary.rows.keys().chain(fallback.rows.keys()) {
+            if key.len() > 512 || key.chars().any(char::is_control) {
+                return None;
+            }
+            ids.entry(key.to_ascii_lowercase()).or_insert(key);
+        }
+        let names = ids.into_values().collect::<Vec<_>>().join("\n");
+        Some((primary, names))
+    }
+
     fn complete_layers(&mut self, embedded_models_dev: &Self) {
         self.put_builtin_pricing();
         self.put_curated_list_prices();
