@@ -805,6 +805,7 @@ dependencies = [
  "ccusage-core",
  "ccusage-test-support",
  "ccusage-zstd",
+ "jiff",
  "serde",
  "serde_json",
  "simdutf8",
@@ -4006,14 +4007,14 @@ dependencies = [
 
 [[package]]
 name = "tokazer"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ccusage-adapter-all",
- "ccusage-adapter-codex",
  "ccusage-adapter-common",
  "ccusage-cli",
  "ccusage-core",
  "ccusage-pricing-snapshots",
+ "ccusage-test-support",
  "eframe",
  "jiff",
  "notify",
@@ -4021,6 +4022,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sqlite",
  "tempfile",
  "ureq",
  "winresource",

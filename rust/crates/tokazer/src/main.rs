@@ -228,12 +228,13 @@ impl App {
     fn start_live(&mut self, ctx: &Context) {
         self.status.clear();
         self.export_notice = None;
-        match live::Live::start(ctx.clone()) {
+        match live::Live::start(ctx.clone(), &self.query.ids) {
             Ok(live) => {
                 self.live = Some(live);
                 self.live_query = Query {
                     zone: self.query.zone.clone(),
-                    ids: vec!["codex"],
+                    ids: self.query.ids.clone(),
+                    live_start: Some(jiff::Timestamp::now().as_millisecond()),
                     rates: self.query.rates.clone(),
                     pricing: self.query.pricing.clone(),
                     ..Default::default()
@@ -253,10 +254,7 @@ impl App {
         }
         self.started = true;
         self.query.sessions = self.page == 1;
-        if self.query.ids != ["codex"] && self.bucket == 3 {
-            self.bucket = 0;
-        }
-        self.query.collect_hours = !self.query.sessions && self.query.ids == ["codex"];
+        self.query.collect_hours = !self.query.sessions;
         self.dates = false;
         self.status.clear();
         self.export_notice = None;
@@ -334,17 +332,15 @@ impl App {
             if let Some(r) = result {
                 self.live_rx = None;
                 match r {
-                    Ok(r) if !r.coverage.values().any(|s| s.starts_with("Partial")) => {
+                    Ok(r) => {
                         if let Some(l) = self.live.as_mut() {
                             self.live_index = usize::MAX;
-                            l.accept(&r.view("", "", 0, false));
+                            l.accept(&r, &self.model);
                         }
                     }
-                    other => {
+                    Err(message) => {
                         self.stop_live();
-                        self.status = other.err().unwrap_or_else(|| {
-                            "Monitoring stopped because the source is incomplete.".into()
-                        });
+                        self.status = message;
                     }
                 }
             }
@@ -358,7 +354,10 @@ impl App {
         }
         if let Some(l) = self.live.as_mut() {
             match l.poll(ctx, self.live_rx.is_some() || self.rx.is_some()) {
-                Ok(true) => self.start_live_job(ctx),
+                Ok(true) => {
+                    self.live_query.ids = l.dirty_sources();
+                    self.start_live_job(ctx)
+                }
                 Err(e) => {
                     self.stop_live();
                     self.status = e;

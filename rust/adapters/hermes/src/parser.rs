@@ -163,6 +163,7 @@ pub(super) fn to_loaded_entry(
     let (cost, missing_pricing_model, estimated_pricing) = price_hermes(&entry, pricing);
     let stored_cost = stored_cost_for_mode(ccusage_core::cost::recorded_cost(entry.cost_usd), mode);
     LoadedEntry {
+        timed: false,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("hermes"),

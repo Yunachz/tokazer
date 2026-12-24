@@ -14,6 +14,7 @@ mod diagnostics;
 mod load;
 mod mirror_claims;
 mod paths;
+pub use paths::watch_paths;
 mod source;
 mod usage_wire;
 
@@ -25,8 +26,7 @@ use advisor::AdvisorUsages;
 use load::{
     ClaudeEntry, MainThreadSessions, load_daily_summaries,
     load_daily_summaries_with_detection_progress, load_entries_since,
-    load_entries_since_with_diagnostics, load_windowed_entries, main_thread_sessions,
-    retain_copied_entries,
+    load_entries_since_with_diagnostics, main_thread_sessions, retain_copied_entries,
 };
 use usage_wire::{GuardedUsage, IteratedTokenUsage, Nullable, Rejection, non_null, nullable};
 

@@ -47,6 +47,11 @@ fn is_openclaw_session_file(name: &str) -> bool {
         || suffix.starts_with(".jsonl.reset.")
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths(None))
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;

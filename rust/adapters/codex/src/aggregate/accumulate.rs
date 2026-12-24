@@ -57,6 +57,7 @@ pub(super) struct CodexModel {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum CodexPeriod {
+    Event(i64),
     Date(IsoDate),
     Hour(IsoDate, i8, i32),
     Session(StringId),
@@ -69,6 +70,7 @@ impl CodexPeriod {
         sessions: &StringInterner<CompactString>,
     ) -> String {
         match self {
+            Self::Event(ms) => ms.to_string(),
             Self::Date(date) if matches!(kind, AgentReportKind::Monthly) => date.format_month(),
             Self::Date(date) => date.to_string(),
             Self::Hour(date, hour, offset) => format!(
@@ -194,7 +196,7 @@ fn accumulate_codex_usage_into_model_usage(
                 .or_default() += usage;
         }
     }
-    model_usage.is_fallback |= attribution.is_fallback;
+    model_usage.is_fallback |= attribution.is_fallback();
 }
 
 #[cfg(test)]

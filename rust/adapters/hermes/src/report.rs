@@ -10,6 +10,7 @@ mod tests {
     #[test]
     fn report_includes_message_count_and_reasoning_total() {
         let entry = LoadedEntry {
+            timed: false,
             usage: TokenUsageRaw {
                 input_tokens: 1200,
                 output_tokens: 300,

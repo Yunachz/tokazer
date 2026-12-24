@@ -178,6 +178,7 @@ enum TokenRejection {
 
 #[derive(Debug, Clone)]
 pub(super) struct GeminiUsageEvent {
+    timed: bool,
     pub(super) timestamp: TimestampMs,
 
     session_id: String,
@@ -204,6 +205,7 @@ struct GeminiUsage {
 impl GeminiUsage {
     fn at(self, session_id: &str, timestamp: TimestampMs) -> GeminiUsageEvent {
         GeminiUsageEvent {
+            timed: true,
             timestamp,
 
             session_id: session_id.to_string(),
@@ -395,7 +397,7 @@ struct GeminiRecordTime<'a> {
 }
 
 impl GeminiRecordTime<'_> {
-    fn resolve(&self, record: &GeminiRecord) -> Option<TimestampMs> {
+    fn resolve(&self, record: &GeminiRecord) -> Option<(TimestampMs, bool)> {
         let timestamp = record
             .timestamp
             .as_deref()
@@ -406,7 +408,8 @@ impl GeminiRecordTime<'_> {
                     .as_deref()
                     .and_then(crate::parse_ts_timestamp)
             })
-            .or(self.fallback);
+            .map(|t| (t, true))
+            .or_else(|| self.fallback.map(|t| (t, false)));
         if timestamp.is_none() {
             self.record(
                 ccusage_core::SkipKind::InvalidTimestamp,
@@ -444,7 +447,11 @@ fn parse_direct_event_record(
         normalize_session_input,
         record.id.clone(),
     )?;
-    Some(usage.at(session_id, time.resolve(record)?))
+    let (ts, timed) = time.resolve(record)?;
+    Some(GeminiUsageEvent {
+        timed,
+        ..usage.at(session_id, ts)
+    })
 }
 
 fn parse_stats_events(
@@ -457,12 +464,15 @@ fn parse_stats_events(
     if usages.is_empty() {
         return Vec::new();
     }
-    let Some(timestamp) = time.resolve(record) else {
+    let Some((timestamp, timed)) = time.resolve(record) else {
         return Vec::new();
     };
     usages
         .into_iter()
-        .map(|usage| usage.at(session_id, timestamp))
+        .map(|usage| GeminiUsageEvent {
+            timed,
+            ..usage.at(session_id, timestamp)
+        })
         .collect()
 }
 
@@ -640,6 +650,7 @@ pub(super) fn event_to_loaded(
         .missing_pricing
         .then(|| crate::model_aliases::resolve_model_name(&event.model).into_owned());
     LoadedEntry {
+        timed: event.timed,
         date: date_at(event.timestamp, tz),
         timestamp: event.timestamp,
         project: Arc::from("gemini"),

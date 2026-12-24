@@ -259,6 +259,8 @@ impl ModelBreakdown {
 
 #[derive(Debug, Clone)]
 pub struct LoadedEntry {
+    /// False for session counters and fallback dates without a usage time.
+    pub timed: bool,
     pub usage: TokenUsageRaw,
     pub message_id: Option<String>,
     pub version: Option<String>,

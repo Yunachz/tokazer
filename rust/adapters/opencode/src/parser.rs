@@ -393,6 +393,7 @@ impl OpenCodeUsage {
         let stored_cost = stored_cost_for_mode(recorded_cost, mode);
         let loaded_session_id = self.session_id.unwrap_or_else(|| "unknown".to_string());
         Ok(Some(LoadedEntry {
+            timed: self.kind == UsageKind::Message,
             date: date_at(timestamp, tz),
             timestamp,
             project: Arc::clone(&PROJECT),

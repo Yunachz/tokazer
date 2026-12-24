@@ -139,6 +139,11 @@ impl AsRef<Path> for SourceFile {
     }
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(data_roots()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

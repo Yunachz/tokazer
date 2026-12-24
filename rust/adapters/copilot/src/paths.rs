@@ -105,6 +105,15 @@ impl AsRef<std::path::Path> for CopilotSourceFile {
     }
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(copilot_root()
+        .into_iter()
+        .flat_map(|p| [p.join("otel"), p.join("session-state")])
+        .chain(copilot_exporter_path())
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use std::ffi::OsString;

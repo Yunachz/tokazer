@@ -24,7 +24,9 @@ mod schema;
 mod session_aggregate;
 mod session_messages;
 
-use files::{db_path, load_directories};
+use files::db_path;
+#[cfg(test)]
+use files::load_directories;
 use forks::fork_copy_cutoffs;
 use messages::load_message_rows;
 use schema::{Table, TableSchema};
@@ -49,13 +51,15 @@ pub(super) fn load_entries_with_native_sessions_with_diagnostics(
     report_kind: AgentReportKind,
     owner: ProgressOwner,
     diagnostics: &Diagnostics,
+    catalog: Option<&ccusage_core::PricingMap>,
 ) -> Result<Vec<LinkedEntry>> {
     let load = || {
-        Ok(load_directories(
+        Ok(files::load_with_catalog(
             &paths()?,
             shared,
             report_kind,
             diagnostics,
+            catalog,
         ))
     };
     owner.run(
@@ -347,8 +351,13 @@ fn load_entries_with_native_sessions_with_progress(
     owner: ProgressOwner,
 ) -> Result<Vec<LinkedEntry>> {
     let diagnostics = Diagnostics::new("opencode");
-    let entries =
-        load_entries_with_native_sessions_with_diagnostics(shared, kind, owner, &diagnostics)?;
+    let entries = load_entries_with_native_sessions_with_diagnostics(
+        shared,
+        kind,
+        owner,
+        &diagnostics,
+        None,
+    )?;
     diagnostics.emit(shared.debug);
     Ok(entries)
 }

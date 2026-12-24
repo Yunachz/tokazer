@@ -60,6 +60,21 @@ fn unified_reports_count_claude_agent_sessions_once() {
     claude_opencode_env(&fixture, fixture.path("claude").into_os_string()).run(|| {
         let shared = claude_agent_shared("20990101", "20990103");
 
+        use ccusage_adapter_common::source::LoadKind;
+        let desktop = SharedArgs {
+            offline: true,
+            ..shared.clone()
+        };
+        for kind in [LoadKind::Hour, LoadKind::Live(0), LoadKind::Session] {
+            let groups =
+                crate::selected_rows(&desktop, &["claude", "opencode"], kind, None).unwrap();
+            let total: u64 = groups
+                .into_iter()
+                .flat_map(|(_, r)| r.unwrap().rows)
+                .map(|r| r.input_tokens)
+                .sum();
+            assert_eq!(total, 127, "{kind:?}");
+        }
         for kind in [AgentReportKind::Daily, AgentReportKind::Session] {
             let result = load_rows(kind, &shared, &NO_SOURCES, WeekDay::Monday).unwrap();
             let totals = &report_json_with_agents(&result.rows, kind, false)["totals"];

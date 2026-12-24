@@ -51,6 +51,7 @@ fn loads_pi_agent_jsonl_usage_entries() {
 #[test]
 fn builds_pi_daily_json_report() {
     let entry = LoadedEntry {
+        timed: true,
         usage: TokenUsageRaw {
             input_tokens: 100,
             output_tokens: 50,

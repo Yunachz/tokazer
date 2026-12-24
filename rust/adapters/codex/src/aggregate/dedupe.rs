@@ -69,28 +69,38 @@ impl CodexEventProvenance {
 }
 
 pub(super) struct CodexAttribution {
+    flags: u8,
     file_index: u32,
     rollout_count: u32,
     session: StringId,
     pub(super) last_activity: CompactString,
-    pub(super) is_fallback: bool,
     service_tier: Option<CodexServiceTier>,
     reported_tier: Option<CodexServiceTier>,
     configured_tiers: ConfiguredTiers,
 }
 
 impl CodexAttribution {
+    // Keep the two flags in one byte to preserve the dedupe table footprint.
+    const TIMED: u8 = 1;
+    const FALLBACK: u8 = 2;
+    fn timed(&self) -> bool {
+        self.flags & Self::TIMED != 0
+    }
+    pub(super) fn is_fallback(&self) -> bool {
+        self.flags & Self::FALLBACK != 0
+    }
     fn new(
         event: &CodexTokenUsageEvent,
         provenance: &CodexEventProvenance,
         session: StringId,
     ) -> Self {
         Self {
+            flags: u8::from(event.timed) * Self::TIMED
+                | u8::from(event.is_fallback_model) * Self::FALLBACK,
             file_index: provenance.file_index,
             rollout_count: 0,
             session,
             last_activity: CompactString::new(&event.last_activity),
-            is_fallback: event.is_fallback_model,
             service_tier: event.service_tier,
             reported_tier: event.service_tier,
             configured_tiers: provenance.configured_tier.into(),
@@ -540,7 +550,7 @@ impl<'a> CodexDedupe<'a> {
         let grouping = kind.into();
         let kind = match grouping {
             super::Grouping::Report(k) => k,
-            super::Grouping::Hourly => AgentReportKind::Daily,
+            super::Grouping::Live(_) | super::Grouping::Hourly => AgentReportKind::Daily,
         };
         let models = self
             .models
@@ -575,7 +585,13 @@ impl<'a> CodexDedupe<'a> {
                 ) else {
                     continue;
                 };
-                let period = if matches!(grouping, super::Grouping::Hourly) {
+                let period = if let super::Grouping::Live(start) = grouping {
+                    let ms = key.timestamp.as_millis();
+                    if !attribution.timed() || ms < start {
+                        continue;
+                    }
+                    CodexPeriod::Event(ms)
+                } else if attribution.timed() && matches!(grouping, super::Grouping::Hourly) {
                     super::accumulate::hour_period(key.timestamp, window.timezone())?
                 } else {
                     period

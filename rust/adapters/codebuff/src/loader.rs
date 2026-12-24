@@ -38,6 +38,7 @@ fn to_loaded_entry(
 ) -> LoadedEntry {
     let (cost, missing_pricing_model, estimated_pricing) = price_codebuff(&entry, pricing);
     LoadedEntry {
+        timed: true,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("codebuff"),
@@ -195,7 +196,9 @@ mod tests {
             ]"#
         });
         let path = fixture.path("projects/project-a/chats/chat-a/chat-messages.json");
-        std::fs::File::open(&path)
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
             .unwrap()
             .set_times(std::fs::FileTimes::new().set_modified(
                 std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_767_312_000),
@@ -432,6 +435,7 @@ mod tests {
     #[test]
     fn report_includes_credits() {
         let entry = LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens: 100,
                 output_tokens: 50,

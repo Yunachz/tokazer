@@ -12,6 +12,7 @@ use ccusage_core::{
 mod aggregate;
 mod parser;
 mod paths;
+pub use paths::watch_paths;
 mod reader;
 mod replay;
 mod report;
@@ -28,9 +29,9 @@ use ccusage_adapter_common::source::ReportPricing;
 use ccusage_core::cli::AgentCommandArgs;
 
 pub use report::calculate_group_cost;
+pub use source::SOURCE;
 #[doc(hidden)]
 pub use source::unified_row_from_group;
-pub use source::{SOURCE, load_hourly};
 pub use speed::CodexSpeedPolicy;
 use speed::resolve_codex_speed;
 pub use statusline::run_statusline;

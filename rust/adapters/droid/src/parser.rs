@@ -385,7 +385,9 @@ mod tests {
             "session.settings.json": r#"{"tokenUsage":{"inputTokens":1}}"#
         });
         let path = fixture.path("session.settings.json");
-        std::fs::File::open(&path)
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
             .unwrap()
             .set_times(
                 std::fs::FileTimes::new()

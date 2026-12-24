@@ -155,6 +155,7 @@ pub(super) fn message_value_to_entry(
     Ok(Some((
         message_id.clone(),
         LoadedEntry {
+            timed: true,
             date: date_at(timestamp, tz),
             timestamp,
             project: Arc::from("kilo"),

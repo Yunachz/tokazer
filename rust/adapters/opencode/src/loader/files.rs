@@ -18,14 +18,24 @@ use crate::{
     parser::{MissingTimestamp, OpenCodeMessage, message_value_to_entry},
 };
 
+#[cfg(test)]
 pub(super) fn load_directories(
     directories: &[PathBuf],
     shared: &SharedArgs,
     report_kind: AgentReportKind,
     diagnostics: &Diagnostics,
 ) -> Vec<LinkedEntry> {
+    load_with_catalog(directories, shared, report_kind, diagnostics, None)
+}
+pub(super) fn load_with_catalog(
+    directories: &[PathBuf],
+    shared: &SharedArgs,
+    report_kind: AgentReportKind,
+    diagnostics: &Diagnostics,
+    catalog: Option<&ccusage_core::PricingMap>,
+) -> Vec<LinkedEntry> {
     let allow_aggregate_fallback = report_kind == AgentReportKind::Session;
-    let context = UsageLoadContext::new(shared);
+    let context = UsageLoadContext::new(shared).with_catalog(catalog);
     let tz = context.window().timezone();
     let window = DateWindow::from_shared(shared, tz);
     let mut collector = EntryCollector::default();

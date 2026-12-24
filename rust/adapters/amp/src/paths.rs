@@ -15,6 +15,11 @@ pub(super) fn paths() -> Result<Vec<PathBuf>> {
     }))
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths()?.into_iter().map(|r| r.join("threads")).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

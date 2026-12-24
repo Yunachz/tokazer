@@ -265,6 +265,7 @@ fn tracks_stored_cost_in_model_breakdowns() {
         missing_pricing_model: None,
     };
     let stored = LoadedEntry {
+        timed: true,
         stored_cost: Some(0.5),
         ..loaded_entry(fixture(1_767_316_800_000, "claude-sonnet-4-20250514", 0.5))
     };
@@ -380,6 +381,7 @@ fn loaded_entry(fixture: LoadedEntryFixture) -> LoadedEntry {
     };
     let timestamp = TimestampMs::from_millis(fixture.timestamp);
     LoadedEntry {
+        timed: true,
         usage,
         message_id: Some(format!("msg-{}", fixture.timestamp)),
         version: fixture.version.map(str::to_string),

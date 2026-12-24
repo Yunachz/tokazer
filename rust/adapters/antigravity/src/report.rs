@@ -8,6 +8,7 @@ mod tests {
 
     fn entry(session_id: &str, date: &str, millis: i64, project_path: &str) -> LoadedEntry {
         LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens: 10,
                 output_tokens: 5,

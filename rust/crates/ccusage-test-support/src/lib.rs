@@ -114,11 +114,14 @@ impl Fixture {
 
     #[must_use]
     pub fn path(&self, path: impl AsRef<Path>) -> PathBuf {
-        self.dir.path().join(path)
+        self.dir
+            .path()
+            .join(path.as_ref().components().collect::<PathBuf>())
     }
 
     fn child(&self, path: impl AsRef<Path>) -> ChildPath {
-        self.dir.child(path)
+        self.dir
+            .child(path.as_ref().components().collect::<PathBuf>())
     }
 
     pub fn write_file(&self, path: impl AsRef<Path>, contents: impl AsRef<str>) -> PathBuf {

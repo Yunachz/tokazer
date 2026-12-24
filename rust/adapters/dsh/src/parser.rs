@@ -532,6 +532,7 @@ pub(super) fn dsh_entry_to_loaded(
         .missing_pricing
         .then(|| ccusage_core::model_aliases::resolve_model_name(&entry.model).into_owned());
     LoadedEntry {
+        timed: true,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("dsh"),

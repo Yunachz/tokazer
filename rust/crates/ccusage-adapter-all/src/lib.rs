@@ -5,6 +5,33 @@ mod types;
 
 pub use loader::selected_rows;
 
+/// Resolve only an explicitly selected adapter.
+pub fn watch_paths(id: &str) -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    match id {
+        "amp" => adapter::amp::watch_paths(),
+        "antigravity" => adapter::antigravity::watch_paths(),
+        "claude" => adapter::claude::watch_paths(),
+        "cline" => adapter::cline::watch_paths(),
+        "codebuff" => adapter::codebuff::watch_paths(),
+        "codex" => adapter::codex::watch_paths(),
+        "copilot" => adapter::copilot::watch_paths(),
+        "droid" => adapter::droid::watch_paths(),
+        "dsh" => adapter::dsh::watch_paths(),
+        "gemini" => adapter::gemini::watch_paths(),
+        "goose" => adapter::goose::watch_paths(),
+        "grok" => adapter::grok::watch_paths(),
+        "hermes" => adapter::hermes::watch_paths(),
+        "kilo" => adapter::kilo::watch_paths(),
+        "kimi" => adapter::kimi::watch_paths(),
+        "openclaw" => adapter::openclaw::watch_paths(),
+        "opencode" => adapter::opencode::watch_paths(),
+        "pi" => adapter::pi::watch_paths(),
+        "qwen" => adapter::qwen::watch_paths(),
+        "zcode" => adapter::zcode::watch_paths(),
+        _ => Err(cli_error("Unknown source")),
+    }
+}
+
 use ccusage_cli::{AgentCommand, StandardAgent};
 use ccusage_core::{
     Color, ColumnKind, Diagnostics, LoadedEntry, ModelBreakdown, PricingMap, Result, SimpleTable,

@@ -84,13 +84,14 @@ impl Claude {
             matches!(load_shared, Cow::Owned(_)).then(|| ReportWindow::from_shared(shared));
         let project_filter = request.options.claude_project;
         let diagnostics = Diagnostics::new("claude");
-        if request.kind == LoadKind::Session {
+        if request.kind != LoadKind::Day {
             let (mut deduped, mut sessions) = request.progress.run(
                 ccusage_core::progress::UsageLoadAgent("Claude"),
                 shared.json,
                 || {
                     if let Some(project) = joint_project {
-                        let context = UsageLoadContext::new(&load_shared);
+                        let context =
+                            UsageLoadContext::new(&load_shared).with_catalog(request.pricing);
                         let loaded = read_claiming_files(
                             &load_shared,
                             project,
@@ -122,11 +123,12 @@ impl Claude {
                             loaded.sessions,
                         ))
                     } else {
-                        crate::load_windowed_entries(
+                        crate::load::load_windowed_with_catalog(
                             &load_shared,
                             project_filter,
                             &diagnostics,
                             shared.mode,
+                            request.pricing,
                         )
                         .map(|rows| (rows, MainThreadSessions::new()))
                     }
@@ -149,7 +151,15 @@ impl Claude {
                 .into_iter()
                 .map(|entry| entry.entry)
                 .collect::<Vec<_>>();
-            let summaries = summarize_entry_sessions(&entries)?;
+            let summaries = if request.kind == LoadKind::Session {
+                summarize_entry_sessions(&entries)?
+            } else {
+                ccusage_adapter_common::rows::timed_rows(
+                    entries,
+                    request.kind,
+                    &ReportWindow::from_shared(shared),
+                )?
+            };
             return Ok((
                 LoadedRows {
                     rows: summary_rows("claude", summaries, false),

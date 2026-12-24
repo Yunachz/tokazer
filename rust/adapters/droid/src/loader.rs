@@ -35,6 +35,7 @@ pub(crate) fn load_entries_with_context(cx: &LoadContext<'_>) -> Result<Vec<Load
 fn to_loaded_entry(entry: DroidEntry, tz: &JiffTimeZone, pricing: PriceTable<'_>) -> LoadedEntry {
     let (cost, missing_pricing_model, estimated_pricing) = price_droid(&entry, pricing);
     LoadedEntry {
+        timed: false,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("droid"),
@@ -353,6 +354,7 @@ mod tests {
     #[test]
     fn report_total_includes_thinking_tokens() {
         let entry = LoadedEntry {
+            timed: false,
             usage: TokenUsageRaw {
                 input_tokens: 100,
                 output_tokens: 50,

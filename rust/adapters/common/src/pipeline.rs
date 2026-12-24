@@ -78,9 +78,16 @@ pub(crate) fn load_rows(source: &dyn EntrySource, request: &LoadRequest<'_>) -> 
     };
     let entries = load(source, &cx, request.progress)?;
     let detected = diagnostics.skipped_stale() || detect(descriptor.detection, &entries);
-    let summaries = summarize_in_window(descriptor.window, entries, &cx, |entries, _kind| {
-        source.summarize(entries, crate::source::SummaryKind::for_load(request.kind))
-    })?;
+    let summaries = if matches!(
+        request.kind,
+        crate::source::LoadKind::Hour | crate::source::LoadKind::Live(_)
+    ) {
+        crate::rows::timed_rows(entries, request.kind, &window)?
+    } else {
+        summarize_in_window(descriptor.window, entries, &cx, |entries, _kind| {
+            source.summarize(entries, crate::source::SummaryKind::for_load(request.kind))
+        })?
+    };
     Ok(LoadedRows {
         rows: summary_rows(descriptor.id, summaries, descriptor.unified_project_path),
         detected,

@@ -1,6 +1,6 @@
 [package]
 name = "tokazer"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 publish = false
 license = "MIT"
@@ -13,7 +13,6 @@ path = "src/main.rs"
 tempfile = '3'
 ureq = { version = '3.6.0', default-features = false, features = ['rustls-no-provider','rustls-webpki-roots'] }
 rustls = { version = '0.23', default-features = false, features = ['ring','std','tls12'] }
-ccusage-adapter-codex.workspace = true
 ccusage-adapter-all.workspace = true
 ccusage-adapter-common.workspace = true
 ccusage-cli.workspace = true
@@ -25,6 +24,10 @@ jiff.workspace = true
 eframe = { version = "0.31.1", default-features = false, features = ["accesskit", "default_fonts", "glow", "x11"] }
 notify = "8.2"
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+
+[dev-dependencies]
+ccusage-test-support.workspace = true
+sqlite.workspace = true
 
 [build-dependencies]
 winresource = "0.1"

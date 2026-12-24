@@ -47,6 +47,7 @@ fn usage(input_tokens: u64) -> CodexRawUsage {
 
 fn event(input_tokens: u64) -> CodexTokenUsageEvent {
     CodexTokenUsageEvent {
+        timed: true,
         session_id: CHILD.to_string(),
         response_id: None,
         record_response_id: None,

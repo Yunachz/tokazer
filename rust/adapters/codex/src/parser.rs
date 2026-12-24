@@ -455,6 +455,7 @@ fn visit_codex_session_entry(
             &mut request_model_is_fallback,
         );
         let event = CodexTokenUsageEvent {
+            timed: true,
             session_id: session_id.to_string(),
             response_id: Some(response_id.clone()),
             record_response_id: None,
@@ -587,6 +588,7 @@ fn visit_codex_session_entry(
 
     replay.visit(
         CodexTokenUsageEvent {
+            timed: true,
             session_id: session_id.to_string(),
             response_id: None,
             record_response_id,

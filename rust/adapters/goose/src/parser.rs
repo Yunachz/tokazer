@@ -123,6 +123,7 @@ pub(super) fn row_to_entry(
         .then(|| ccusage_core::model_aliases::resolve_model_name(&model).into_owned());
 
     Ok(Some(LoadedEntry {
+        timed: false,
         date: date_at(timestamp, tz),
         timestamp,
         project: Arc::from("goose"),
