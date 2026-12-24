@@ -9,6 +9,7 @@ mod tests {
     #[test]
     fn includes_goose_residual_tokens_in_report_total() {
         let entry = LoadedEntry {
+            timed: false,
             usage: TokenUsageRaw {
                 input_tokens: 100,
                 output_tokens: 50,

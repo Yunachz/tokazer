@@ -26,6 +26,7 @@ use dedupe::{CodexDedupe, CodexEventProvenance};
 pub(super) enum Grouping {
     Report(AgentReportKind),
     Hourly,
+    Live(i64),
 }
 
 impl From<AgentReportKind> for Grouping {

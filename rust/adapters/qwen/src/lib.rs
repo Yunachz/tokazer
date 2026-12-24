@@ -10,6 +10,7 @@ use ccusage_core::{
 mod loader;
 mod parser;
 mod paths;
+pub use paths::watch_paths;
 
 pub struct Qwen;
 

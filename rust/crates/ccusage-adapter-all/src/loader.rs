@@ -25,7 +25,12 @@ pub fn selected_rows(
     ids: &[&str],
     kind: LoadKind,
     catalog: Option<&std::sync::Arc<PricingMap>>,
-) -> Result<Vec<(&'static str, ccusage_adapter_common::source::LoadedRows)>> {
+) -> Result<
+    Vec<(
+        &'static str,
+        Result<ccusage_adapter_common::source::LoadedRows>,
+    )>,
+> {
     if !shared.offline
         || ids
             .iter()
@@ -39,11 +44,34 @@ pub fn selected_rows(
     let selected = plan::built_ins(shared, &args, |id| ids.contains(&id));
     let prices = pricing::with_catalog(&selected, catalog);
     let specs = plan::load_specs(kind, &selected, &prices);
-    let mut progress = crate::progress::UsageLoadProgress::new(false);
-    Ok(rows::load_agent_rows_parallel(specs, &mut progress)?
-        .into_iter()
-        .map(|loaded| (loaded.agent, loaded.agent_rows))
-        .collect())
+    // Keep peak memory bounded to one loader, except the pair that exchanges
+    // claims over a channel. A failed loader must not discard healthy sources.
+    let mut result = Vec::with_capacity(specs.len());
+    let mut linked = Vec::new();
+    for spec in specs {
+        if matches!(spec.agent, "claude" | "opencode") {
+            linked.push(spec);
+        } else {
+            result.push((spec.agent, (spec.load)()));
+        }
+    }
+    if let Some(first) = linked.pop() {
+        if let Some(second) = linked.pop() {
+            std::thread::scope(|scope| {
+                let worker = ccusage_core::parallel::spawn_scoped_worker(scope, first.load);
+                result.push((second.agent, (second.load)()));
+                result.push((
+                    first.agent,
+                    worker
+                        .join()
+                        .unwrap_or_else(|_| Err(crate::cli_error("Agent loader stopped"))),
+                ));
+            });
+        } else {
+            result.push((first.agent, (first.load)()));
+        }
+    }
+    Ok(result)
 }
 
 use plan::{needs_daily_family, needs_session, run_sources};

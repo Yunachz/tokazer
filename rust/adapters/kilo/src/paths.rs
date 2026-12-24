@@ -31,6 +31,14 @@ pub(super) fn db_path(kilo_dir: &Path) -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths(&Diagnostics::new("kilo"), false)
+        .into_iter()
+        .map(|p| p.join(KILO_DB_FILE_NAME))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use ccusage_test_support::{Environment, fs_fixture};

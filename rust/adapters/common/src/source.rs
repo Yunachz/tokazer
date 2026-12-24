@@ -48,6 +48,8 @@ impl ProgressOwner {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LoadKind {
+    Hour,
+    Live(i64),
     Day,
     Session,
 }
@@ -64,7 +66,7 @@ impl LoadKind {
 
     pub fn report_kind(self) -> AgentReportKind {
         match self {
-            Self::Day => AgentReportKind::Daily,
+            Self::Hour | Self::Live(_) | Self::Day => AgentReportKind::Daily,
             Self::Session => AgentReportKind::Session,
         }
     }
@@ -122,6 +124,7 @@ impl<'a> ReportPricing<'a> {
 }
 
 pub struct UsageLoadContext<'a> {
+    supplied: Option<&'a PricingMap>,
     shared: &'a SharedArgs,
     window: OnceLock<ReportWindow>,
     pricing: OnceLock<PricingMap>,
@@ -131,9 +134,15 @@ impl<'a> UsageLoadContext<'a> {
     pub fn new(shared: &'a SharedArgs) -> Self {
         Self {
             shared,
+            supplied: None,
             window: OnceLock::new(),
             pricing: OnceLock::new(),
         }
+    }
+
+    pub fn with_catalog(mut self, map: Option<&'a PricingMap>) -> Self {
+        self.supplied = map;
+        self
     }
 
     pub fn window(&self) -> &ReportWindow {
@@ -151,6 +160,9 @@ impl<'a> UsageLoadContext<'a> {
     ) -> ccusage_core::cost::PriceTable<'_> {
         if mode == ccusage_core::cli::CostMode::Display {
             return ccusage_core::cost::PriceTable::Display;
+        }
+        if let Some(map) = self.supplied {
+            return ccusage_core::cost::PriceTable::for_map(mode, map);
         }
         let map = self.pricing.get_or_init(|| {
             PricingMap::load_with_overrides(
@@ -232,7 +244,7 @@ impl SummaryKind {
 
     pub(crate) fn for_load(kind: LoadKind) -> Self {
         match kind {
-            LoadKind::Day => Self::Daily,
+            LoadKind::Hour | LoadKind::Live(_) | LoadKind::Day => Self::Daily,
             LoadKind::Session => Self::Session,
         }
     }

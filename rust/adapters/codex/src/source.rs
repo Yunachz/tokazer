@@ -47,7 +47,13 @@ fn load_rows(request: &LoadRequest<'_>) -> Result<LoadedRows> {
     let (groups, detected) = crate::aggregate::load_groups_from_sources_with_diagnostics(
         &sources,
         shared,
-        request.kind.report_kind(),
+        match request.kind {
+            ccusage_adapter_common::source::LoadKind::Hour => crate::aggregate::Grouping::Hourly,
+            ccusage_adapter_common::source::LoadKind::Live(start) => {
+                crate::aggregate::Grouping::Live(start)
+            }
+            _ => request.kind.report_kind().into(),
+        },
         ccusage_core::cli::WeekDay::Monday,
         pricing,
         &diagnostics,
@@ -59,44 +65,6 @@ fn load_rows(request: &LoadRequest<'_>) -> Result<LoadedRows> {
         })
         .collect();
 
-    Ok(LoadedRows {
-        rows,
-        detected,
-        diagnostics,
-    })
-}
-
-/// Local hourly breakdown using the same replay, deduplication and pricing as daily rows.
-pub fn load_hourly(
-    shared: &ccusage_core::cli::SharedArgs,
-    catalog: Option<&PricingMap>,
-) -> Result<LoadedRows> {
-    let diagnostics = Diagnostics::new("codex");
-    let pricing = match catalog {
-        Some(base) => base.with_user_overrides(shared.pricing_overrides.iter()),
-        None => PricingMap::load_with_overrides(true, false, shared.pricing_overrides.iter()),
-    };
-    let (groups, detected) = crate::aggregate::load_groups_from_sources_with_diagnostics(
-        &crate::paths::codex_usage_sources()?,
-        shared,
-        crate::aggregate::Grouping::Hourly,
-        ccusage_core::cli::WeekDay::Monday,
-        Some(&pricing),
-        &diagnostics,
-    )?;
-    let rows = groups
-        .iter()
-        .map(|(period, group)| {
-            unified_row_from_group(
-                ccusage_adapter_common::source::LoadKind::Day,
-                period,
-                group,
-                Some(&pricing),
-                crate::CodexSpeedPolicy::Auto,
-                shared.mode,
-            )
-        })
-        .collect();
     Ok(LoadedRows {
         rows,
         detected,

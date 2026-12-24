@@ -80,6 +80,11 @@ pub(super) fn project_from_file(file: &Path) -> Option<String> {
     None
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths()?.into_iter().map(|p| p.join("projects")).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use ccusage_adapter_common::source::{

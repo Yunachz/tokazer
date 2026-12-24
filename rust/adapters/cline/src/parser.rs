@@ -229,6 +229,7 @@ fn loaded_entry(
         .missing_pricing
         .then(|| ccusage_core::model_aliases::resolve_model_name(&model).into_owned());
     LoadedEntry {
+        timed: true,
         date: date_at(timestamp, timezone),
         timestamp,
         project: Arc::from("cline"),

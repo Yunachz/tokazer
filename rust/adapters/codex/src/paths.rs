@@ -240,6 +240,11 @@ fn codex_home_paths() -> Result<Vec<PathBuf>> {
     }))
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(codex_usage_sources()?.into_iter().map(|s| s.dir).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

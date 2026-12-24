@@ -182,6 +182,14 @@ pub(super) fn conversation_db_paths(
     Ok(paths)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(conversation_dirs(
+        &ccusage_core::Diagnostics::new("antigravity"),
+        false,
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use std::ffi::OsString;

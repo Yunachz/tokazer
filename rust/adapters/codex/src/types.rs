@@ -90,6 +90,7 @@ pub(crate) const fn merge_codex_service_tiers(
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct CodexTokenUsageEvent {
+    pub(super) timed: bool,
     pub(crate) session_id: String,
     pub(crate) response_id: Option<String>,
     pub(crate) record_response_id: Option<std::sync::Arc<str>>,

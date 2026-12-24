@@ -290,6 +290,7 @@ pub(super) fn parse_session_files_with_diagnostics(
                 entries.push((
                     dedupe_key,
                     LoadedEntry {
+                        timed: true,
                         usage: usage_raw,
                         message_id: event_id.clone(),
                         version: None,

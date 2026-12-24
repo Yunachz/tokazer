@@ -36,6 +36,14 @@ pub(super) fn discover_session_files(diagnostics: &Diagnostics) -> Result<Vec<Pa
     Ok(files)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(resolve_root()
+        .into_iter()
+        .map(|p| p.join("sessions"))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

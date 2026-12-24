@@ -436,6 +436,7 @@ pub(super) fn entry_to_loaded(
         .then(|| crate::model_aliases::resolve_model_name(&entry.model).into_owned());
     let stored_cost = stored_cost_for_mode(entry.cost, mode);
     LoadedEntry {
+        timed: true,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("openclaw"),

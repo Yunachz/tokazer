@@ -16,6 +16,7 @@ mod tests {
     ) -> LoadedEntry {
         let timestamp = TimestampMs::from_millis(millis);
         LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens: input,
                 output_tokens: 20,

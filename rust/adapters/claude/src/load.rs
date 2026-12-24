@@ -182,7 +182,17 @@ pub(super) fn load_windowed_entries(
     diagnostics: &Diagnostics,
     mode: CostMode,
 ) -> Result<DedupedEntries> {
-    let mut loaded = load_entries_with_mode(shared, project_filter, true, diagnostics, mode)?;
+    load_windowed_with_catalog(shared, project_filter, diagnostics, mode, None)
+}
+pub(super) fn load_windowed_with_catalog(
+    shared: &SharedArgs,
+    project_filter: Option<&str>,
+    diagnostics: &Diagnostics,
+    mode: CostMode,
+    catalog: Option<&ccusage_core::PricingMap>,
+) -> Result<DedupedEntries> {
+    let mut loaded =
+        load_entries_with_mode(shared, project_filter, true, diagnostics, mode, catalog)?;
     retain_copied_entries(
         &mut loaded.entries,
         &mut loaded.copies,
@@ -237,6 +247,7 @@ fn load_entries_inner(
         skip_files_before_since,
         diagnostics,
         shared.mode,
+        None,
     )
 }
 
@@ -246,6 +257,7 @@ fn load_entries_with_mode(
     skip_files_before_since: bool,
     diagnostics: &Diagnostics,
     mode: CostMode,
+    catalog: Option<&ccusage_core::PricingMap>,
 ) -> Result<DedupedEntries> {
     let paths = claude_paths()?;
     debug_log(
@@ -259,7 +271,7 @@ fn load_entries_with_mode(
                 .join(", ")
         ),
     );
-    let context = UsageLoadContext::new(shared);
+    let context = UsageLoadContext::new(shared).with_catalog(catalog);
     let projects_roots = projects_roots(&paths);
     let read = |file: &PathBuf| {
         read_usage_file_with_diagnostics(
@@ -413,6 +425,7 @@ pub(super) fn read_usage_file_with_diagnostics(
                 request: parsed.key.request,
                 is_sidechain: parsed.is_sidechain,
                 entry: LoadedEntry {
+                    timed: true,
                     model,
                     usage_limit_reset_time: usage_limit_reset_time_from_line_bytes(
                         line,

@@ -379,6 +379,7 @@ pub(super) fn kimi_entry_to_loaded(
     let usage = entry.usage();
     let (cost, missing_pricing_model, estimated_pricing) = price_kimi_usage(&entry, pricing, usage);
     LoadedEntry {
+        timed: true,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("kimi"),

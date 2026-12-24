@@ -125,6 +125,7 @@ pub(super) fn row_to_entry(
     Ok(Some((
         id.clone(),
         LoadedEntry {
+            timed: true,
             usage,
             message_id: Some(id),
             version: row.version,

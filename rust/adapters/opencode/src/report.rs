@@ -151,6 +151,7 @@ mod tests {
     fn loaded_entry(session_id: &str, timestamp_millis: i64, input_tokens: u64) -> LoadedEntry {
         let timestamp = TimestampMs::from_millis(timestamp_millis);
         LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens,
                 output_tokens: 0,

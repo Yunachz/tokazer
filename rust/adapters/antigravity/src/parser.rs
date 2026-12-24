@@ -347,6 +347,7 @@ pub(super) fn event_to_loaded(
         pricing,
     );
     LoadedEntry {
+        timed: true,
         date: date_at(event.timestamp, timezone),
         timestamp: event.timestamp,
         project: Arc::from("antigravity"),

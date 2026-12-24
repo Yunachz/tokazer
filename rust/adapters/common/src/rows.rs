@@ -366,3 +366,64 @@ mod tests {
         }
     }
 }
+
+/// Preserve untimed usage in the daily snapshot. Track counters per session.
+pub fn timed_rows(
+    mut entries: Vec<LoadedEntry>,
+    kind: crate::source::LoadKind,
+    window: &ccusage_core::ReportWindow,
+) -> Result<Vec<UsageSummary>> {
+    use crate::source::LoadKind;
+    use ccusage_core::summary::{KeyTarget, summarize_by_key_target};
+    entries.retain(|e| {
+        window.contains_entry_date(e.date)
+            && !matches!(kind,LoadKind::Live(start) if e.timed && e.timestamp.as_millis()<start)
+    });
+    if matches!(kind, LoadKind::Live(_)) {
+        return summarize_by_key_target(
+            &entries,
+            |e| {
+                if e.timed {
+                    (e.timestamp.as_millis(), None)
+                } else {
+                    (0, Some(e.session_id.clone()))
+                }
+            },
+            |(ms, id)| {
+                (
+                    id.as_ref()
+                        .map_or_else(|| ms.to_string(), |s| format!("session:{s}")),
+                    None,
+                )
+            },
+            KeyTarget::Date,
+        );
+    }
+    let zone = window.timezone();
+    summarize_by_key_target(
+        &entries,
+        |e| {
+            let hour = e
+                .timed
+                .then(|| jiff::Timestamp::from_millisecond(e.timestamp.as_millis()).ok())
+                .flatten()
+                .map(|ts| (zone.to_datetime(ts).hour(), zone.to_offset(ts).seconds()));
+            (e.date, hour)
+        },
+        |(date, hour)| {
+            (
+                match hour {
+                    None => date.to_string(),
+                    Some((h, offset)) => format!(
+                        "{date} {h:02}:00 {}{:02}:{:02}",
+                        if *offset < 0 { '-' } else { '+' },
+                        offset.abs() / 3600,
+                        offset.abs() / 60 % 60
+                    ),
+                },
+                None,
+            )
+        },
+        KeyTarget::Date,
+    )
+}

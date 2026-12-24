@@ -9,6 +9,7 @@ testing = []
 sqlite = ["dep:sqlite"]
 
 [dependencies]
+jiff.workspace = true
 ccusage-core.workspace = true
 ccusage-zstd.workspace = true
 serde.workspace = true

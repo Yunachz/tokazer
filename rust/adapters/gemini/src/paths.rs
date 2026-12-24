@@ -31,6 +31,11 @@ pub(super) fn discover_log_files(diagnostics: &Diagnostics) -> Result<Vec<PathBu
     Ok(files)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths()?)
+}
+
 #[cfg(test)]
 mod tests {
     use std::ffi::OsString;

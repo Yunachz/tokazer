@@ -10,6 +10,7 @@ use serde_json::json;
 #[test]
 fn builds_opencode_daily_json_report() {
     let entry = LoadedEntry {
+        timed: true,
         usage: TokenUsageRaw {
             input_tokens: 100,
             output_tokens: 50,

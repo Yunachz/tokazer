@@ -835,6 +835,7 @@ fn read_session_file_data_with_context(
             source_entry_id: record.fields.id,
             carrier,
             entry: LoadedEntry {
+                timed: true,
                 date: date_at(timestamp, tz),
                 timestamp,
                 project: Arc::clone(&project),

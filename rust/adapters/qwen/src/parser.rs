@@ -181,6 +181,7 @@ fn parse_line(
         source_timestamp: timestamp_text.clone(),
         replay_counts,
         entry: LoadedEntry {
+            timed: true,
             usage: raw_usage,
             message_id: None,
             version: None,
@@ -542,6 +543,7 @@ mod tests {
             replay_counts: (2, 4),
             source_timestamp: "2026-01-02T00:00:00.000Z".to_string(),
             entry: LoadedEntry {
+                timed: true,
                 usage: TokenUsageRaw {
                     input_tokens: 1,
                     output_tokens: 2,

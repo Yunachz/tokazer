@@ -35,6 +35,11 @@ pub fn named_store_paths(raw: &str) -> Result<Vec<PathBuf>> {
     Ok(roots::from_list(raw).unwrap_or_default())
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths(None, None)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

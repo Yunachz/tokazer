@@ -696,5 +696,10 @@ pub(crate) fn extract_session_parts(path: &Path, projects_root: Option<&Path>) -
     (session_id, project_path)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(projects_roots(&claude_paths()?))
+}
+
 #[cfg(test)]
 mod tests;

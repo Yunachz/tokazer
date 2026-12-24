@@ -72,6 +72,14 @@ pub(super) fn is_compressed(path: &Path) -> bool {
         .is_some_and(|name| name.ends_with(COMPRESSED_SUFFIX))
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(roots()
+        .into_iter()
+        .map(|p| p.join(DSH_SESSIONS_DIR_NAME))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

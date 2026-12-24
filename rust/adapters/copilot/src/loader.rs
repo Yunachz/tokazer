@@ -203,6 +203,7 @@ fn usage_entry_to_loaded(
         .then(|| crate::model_aliases::resolve_model_name(&entry.model).into_owned());
     let stored_cost = stored_cost_for_mode(cost_usd, mode);
     LoadedEntry {
+        timed: true,
         date: date_at(entry.timestamp, tz),
         timestamp: entry.timestamp,
         project: Arc::from("copilot"),

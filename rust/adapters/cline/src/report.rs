@@ -199,6 +199,7 @@ mod tests {
 
         let date = crate::date_at(timestamp, &jiff::tz::TimeZone::UTC);
         LoadedEntry {
+            timed: true,
             usage,
             message_id: Some(format!("request-{date}")),
             version: None,

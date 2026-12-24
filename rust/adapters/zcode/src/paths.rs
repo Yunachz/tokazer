@@ -63,6 +63,14 @@ pub(super) fn db_paths(shared: &SharedArgs) -> Result<Vec<PathBuf>> {
     Ok(db_paths)
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(paths(&SharedArgs::with_defaults())?
+        .into_iter()
+        .map(|p| p.join(ZCODE_DB_RELATIVE_PATH))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -60,6 +60,7 @@ fn load_rows(
         request.kind.report_kind(),
         ProgressOwner::Caller,
         &diagnostics,
+        request.pricing,
     )?;
     let detected = !linked.is_empty() || has_data();
     let sessions = native_sessions(&linked);
@@ -69,11 +70,20 @@ fn load_rows(
         counted(sessions)?.retain_uncounted(linked)
     };
     ccusage_adapter_common::filter_loaded_entries_by_date(&mut entries, request.shared);
-    let summaries = summarize_entries(
-        &entries,
-        request.kind.report_kind(),
-        crate::cli::WeekDay::Monday,
-    )?;
+    use ccusage_adapter_common::source::LoadKind;
+    let summaries = if matches!(request.kind, LoadKind::Hour | LoadKind::Live(_)) {
+        ccusage_adapter_common::rows::timed_rows(
+            entries,
+            request.kind,
+            &ccusage_core::ReportWindow::from_shared(request.shared),
+        )?
+    } else {
+        summarize_entries(
+            &entries,
+            request.kind.report_kind(),
+            crate::cli::WeekDay::Monday,
+        )?
+    };
 
     Ok(LoadedRows {
         rows: summary_rows("opencode", summaries, false),

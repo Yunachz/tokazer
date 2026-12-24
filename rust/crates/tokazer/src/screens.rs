@@ -215,25 +215,58 @@ impl App {
         }
         let d = self.dark;
         let ctx = ui.ctx().clone();
-        panel(d).show(ui,|ui|{
-        ui.set_min_width(ui.available_width());
-        ui.add_space(28.);
-        ui.vertical_centered(|ui|{
-            ui.image((self.icon.id(),vec2(58.,58.)));
-            ui.heading(if self.rx.is_some() || self.pending.is_some(){"Reading selected sources…"}else if self.query.ids.is_empty(){"Select a source"}else if self.started{"No matching usage"}else{"Explore your local usage"});
-            label(ui,if self.started{"Check the source selection and date range. Codex supports JSONL and ZST files."}else{"Codex is selected. Refresh to read usage or choose other sources."},d);
-            if self.rx.is_none() && self.pending.is_none(){
-                if !self.query.ids.is_empty()&&action(ui,"Load usage").clicked(){self.refresh(&ctx)}
-                if ui.button("Choose sources").clicked(){self.navigate(2,&ctx)}
-            }
+        panel(d).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.add_space(28.);
+            ui.vertical_centered(|ui| {
+                ui.image((self.icon.id(), vec2(58., 58.)));
+                ui.heading(if self.rx.is_some() || self.pending.is_some() {
+                    "Reading selected sources…"
+                } else if self.query.ids.is_empty() {
+                    "Select a source"
+                } else if self.started {
+                    "No matching usage"
+                } else {
+                    "Explore your local usage"
+                });
+                label(
+                    ui,
+                    if self.started {
+                        "Check the source selection, local logs and date range."
+                    } else {
+                        "Refresh to read selected sources or choose other sources."
+                    },
+                    d,
+                );
+                if self.rx.is_none() && self.pending.is_none() {
+                    if !self.query.ids.is_empty() && action(ui, "Load usage").clicked() {
+                        self.refresh(&ctx)
+                    }
+                    if ui.button("Choose sources").clicked() {
+                        self.navigate(2, &ctx)
+                    }
+                }
+            });
+            ui.add_space(28.);
         });
-        ui.add_space(28.);
-    });
         true
     }
     pub(crate) fn overview(&mut self, ui: &mut Ui) {
         let d = self.dark;
         self.scope(ui);
+        if self.bucket == 3 && !self.report.rows.is_empty() {
+            let omitted = self.report.untimed.join(", ");
+            if !omitted.is_empty() {
+                ui.colored_label(
+                    highlight(d, 1),
+                    format!("Hourly excludes usage without event times · {omitted}"),
+                );
+            }
+            if self.view.records.is_empty() && ui.button("Show daily usage").clicked() {
+                self.bucket = 0;
+                self.rebuild();
+            }
+        }
         if self.empty(ui) {
             return;
         }
@@ -251,11 +284,7 @@ impl App {
             ui.horizontal(|ui| {
                 let previous = self.bucket;
                 for (i, n) in [(3, "Hourly"), (0, "Daily"), (1, "Weekly"), (2, "Monthly")] {
-                    ui.add_enabled_ui(i != 3 || self.query.ids == ["codex"], |ui| {
-                        ui.selectable_value(&mut self.bucket, i, n)
-                    })
-                    .inner
-                    .on_disabled_hover_text("Select Codex alone for hourly usage.");
+                    ui.selectable_value(&mut self.bucket, i, n);
                 }
                 if previous != self.bucket {
                     self.rebuild();
@@ -501,7 +530,7 @@ impl App {
             }
         }
     }
-    fn apply_sources(&mut self, ctx: &Context) {
+    pub(crate) fn apply_sources(&mut self, ctx: &Context) {
         if self.selection != self.query.ids {
             self.stop_live();
             self.model.clear();
@@ -652,17 +681,23 @@ impl App {
                     ui.add_space(18.);
                     ui.image((self.icon.id(), vec2(66., 66.)));
                     ui.heading("Allow live monitoring?");
-                    label(ui, "Local Codex session files only", d);
+                    label(ui, format!("Selected sources · {}", self.query.ids.join(", ")), d);
                     ui.add_space(10.);
-                    ui.label("Watch new Codex usage across tabs until you stop or close Tokazer.");
+                    ui.label("Watch new usage across tabs until you stop or close Tokazer.");
                     ui.label("Changing report sources or the model filter stops monitoring.");
+                    if !self.model.is_empty() {
+                        ui.label(format!("Model · {}", self.model));
+                    }
+                    if self.query.ids.iter().any(|id| matches!(*id, "droid" | "hermes" | "goose")) {
+                        ui.label("Session counters start with the first reading. Only increases are counted.");
+                    }
                     ui.add_space(16.);
-                    let ready = self.query.ids.contains(&"codex");
+                    let ready = !self.query.ids.is_empty();
                     if ready {
                         if action(ui, "Allow and start").clicked() {
                             self.start_live(ui.ctx())
                         }
-                    } else if ui.button("Select Codex in Sources").clicked() {
+                    } else if ui.button("Choose sources").clicked() {
                         self.navigate(2, ui.ctx())
                     }
                     if ui.button("Not now").clicked() {
@@ -675,9 +710,12 @@ impl App {
         }
         let mut off = false;
         ui.horizontal_wrapped(|ui| {
-            ui.colored_label(highlight(d, 2), "●  Live   ·   Codex");
+            ui.colored_label(highlight(d, 2), "●  Live");
             if let Some(l) = &self.live {
-                label(ui, &l.note, d)
+                label(ui, &l.note, d);
+                if self.live_rx.is_some() {
+                    ui.spinner();
+                }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 off = stop_switch(ui, d);
@@ -706,7 +744,7 @@ impl App {
                 header_row(
                     ui,
                     &[
-                        "Model",
+                        "Source / model",
                         "Observed",
                         "Total tokens",
                         "Input",
@@ -1741,6 +1779,41 @@ mod tests {
             assert_eq!(app.detail, expected);
         }
     }
+    #[test]
+    fn multi_source_consent_and_hourly_limits_render_in_both_themes() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        app.query.ids = AGENTS.iter().map(|a| a.name).collect();
+        app.bucket = 3;
+        app.report.untimed = vec!["droid", "goose", "hermes"];
+        app.report.rows.push(crate::report::Row::default());
+        for dark in [false, true] {
+            app.dark = dark;
+            crate::ui::theme(&ctx, dark);
+            for live in [false, true] {
+                let input = RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(780., 540.))),
+                    ..Default::default()
+                };
+                let output = ctx.run(input, |ctx| {
+                    CentralPanel::default().show(ctx, |ui| {
+                        if live {
+                            app.monitor(ui)
+                        } else {
+                            app.overview(ui)
+                        }
+                    });
+                });
+                let expected = if live {
+                    "Allow and start"
+                } else {
+                    "Show daily usage"
+                };
+                assert!(output.shapes.iter().any(|s|matches!(&s.shape,epaint::Shape::Text(t) if t.galley.text()==expected && t.pos.y<540.)));
+            }
+        }
+    }
+
     #[test]
     fn consent_button_starts_and_dashboard_switch_stops() {
         let ctx = Context::default();

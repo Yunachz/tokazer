@@ -8,6 +8,7 @@ mod tests {
     fn entry(session_id: &str, date: &str, millis: i64) -> LoadedEntry {
         let timestamp = TimestampMs::from_millis(millis);
         LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens: 60,
                 output_tokens: 10,
@@ -245,6 +246,7 @@ mod tests {
                 let date = ccusage_core::cli::IsoDate::parse(timestamp.get(..10).unwrap()).unwrap();
                 let timestamp = parse_ts_timestamp(timestamp).unwrap();
                 LoadedEntry {
+                    timed: true,
                     usage: TokenUsageRaw {
                         input_tokens,
                         output_tokens,

@@ -15,6 +15,7 @@ pub(crate) struct Query {
     pub(crate) rates: Rates,
     pub(crate) sessions: bool,
     pub(crate) collect_hours: bool,
+    pub(crate) live_start: Option<i64>,
 }
 
 #[derive(Default, Debug, Clone, Copy, Serialize, PartialEq)]
@@ -90,6 +91,7 @@ pub(crate) struct Row {
 pub(crate) struct Report {
     pub(crate) rows: Vec<Row>,
     hours: Vec<Row>,
+    pub(crate) untimed: Vec<&'static str>,
     pub(crate) coverage: BTreeMap<&'static str, &'static str>,
 }
 
@@ -149,33 +151,41 @@ impl Query {
     }
     pub(crate) fn load(&self) -> Result<Report, String> {
         let args = self.args()?;
-        let kind = if self.sessions {
+        let kind = if let Some(start) = self.live_start {
+            LoadKind::Live(start)
+        } else if self.sessions {
             LoadKind::Session
+        } else if self.collect_hours {
+            LoadKind::Hour
         } else {
             LoadKind::Day
         };
         let mut report = Report::default();
-        let groups = if self.collect_hours && !self.sessions {
-            if self.ids != ["codex"] {
-                return Err("Choose Codex alone for hourly usage.".into());
-            }
-            ccusage_adapter_codex::load_hourly(&args, self.pricing.as_deref())
-                .map(|rows| vec![("codex", rows)])
-        } else {
-            ccusage_adapter_all::selected_rows(&args, &self.ids, kind, self.pricing.as_ref())
-        }
+        let groups = ccusage_adapter_all::selected_rows(
+            &args,
+            &self.ids,
+            kind,
+            self.pricing.as_ref(),
+        )
         .map_err(
             |_| "Could not read the selection. Check file permissions or try a single source.",
         )?;
         for (id, loaded) in groups {
+            let Ok(loaded) = loaded else {
+                report.coverage.insert(id, "Partial · read failed");
+                continue;
+            };
+            if kind == LoadKind::Hour && loaded.rows.iter().any(|r| r.period.len() == 10) {
+                report.untimed.push(id);
+            }
             let status = if !loaded.diagnostics.warnings(&args).is_empty() {
                 "Partial · skipped data"
             } else if !loaded.detected {
                 "No data detected"
             } else if loaded.rows.is_empty() {
                 "No matching data"
-            } else if id == "codex" {
-                "Read · JSONL / ZST"
+            } else if report.untimed.contains(&id) {
+                "Read · hourly incomplete"
             } else {
                 "Read"
             };
@@ -220,10 +230,13 @@ impl Query {
                     row.stats.missing |= m.missing_pricing;
                     row.stats.approximate |= m.estimated_pricing;
                 }
+                if row.models.is_empty() && row.stats.total > 0 {
+                    row.models.insert("Unknown".into(), row.stats);
+                }
                 report.rows.push(row);
             }
         }
-        if self.collect_hours && !self.sessions {
+        if kind == LoadKind::Hour {
             report.index_hours();
         }
         Ok(report)
@@ -250,7 +263,7 @@ pub(crate) struct View {
     pub(crate) trend: BTreeMap<String, Stats>,
 }
 impl Report {
-    // Only single-source Codex reports use this index. The key already includes
+    // Group by source and local date. The hour already includes
     // the report-zone date, even during a repeated daylight-saving hour.
     fn index_hours(&mut self) {
         self.hours = std::mem::take(&mut self.rows);
@@ -260,7 +273,7 @@ impl Report {
                 .key
                 .split_once(' ')
                 .map_or(hour.key.as_str(), |(date, _)| date);
-            let day = days.entry(key).or_insert_with(|| Row {
+            let day = days.entry((hour.source, key)).or_insert_with(|| Row {
                 source: hour.source,
                 key: key.into(),
                 ..Default::default()
@@ -271,6 +284,7 @@ impl Report {
             }
         }
         self.rows = days.into_values().collect();
+        self.hours.retain(|r| r.key.len() > 10);
     }
 
     pub(crate) fn view(&self, model: &str, search: &str, bucket: usize, sessions: bool) -> View {

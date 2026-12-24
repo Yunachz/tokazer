@@ -430,6 +430,7 @@ fn amp_entry(
         .missing_pricing
         .then(|| crate::model_aliases::resolve_model_name(&record.model).into_owned());
     LoadedEntry {
+        timed: true,
         date: date_at(record.timestamp, tz),
         timestamp: record.timestamp,
         project: Arc::clone(&PROJECT),

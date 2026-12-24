@@ -44,7 +44,8 @@ pub(super) fn with_catalog(
     catalog: Option<&Arc<PricingMap>>,
 ) -> BTreeMap<&'static str, Arc<PricingMap>> {
     let needs_pricing = |source: &&RunSource<'_>| {
-        source.source().uses_shared_pricing() && source.shared.mode != crate::cli::CostMode::Display
+        (catalog.is_some() || source.source().uses_shared_pricing())
+            && source.shared.mode != crate::cli::CostMode::Display
     };
     let modes = sources
         .iter()

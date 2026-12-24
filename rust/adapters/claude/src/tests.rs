@@ -72,7 +72,7 @@ fn windowed_calculate_mode_prices_entries_with_shared_display_mode() {
             timezone: Some(ccusage_core::cli::ReportTimezone::UTC),
             ..Default::default()
         };
-        let loaded = super::load_windowed_entries(
+        let loaded = super::load::load_windowed_entries(
             &shared,
             None,
             &Diagnostics::new("claude"),
@@ -1604,6 +1604,7 @@ fn loaded_usage_entry(fixture: UsageEntryFixture) -> ClaudeEntry {
         request: crate::dedupe::Request::Id(fixture.request_id.into()),
         is_sidechain: fixture.is_sidechain,
         entry: LoadedEntry {
+            timed: true,
             usage: TokenUsageRaw {
                 input_tokens: 0,
                 output_tokens: fixture.output_tokens,

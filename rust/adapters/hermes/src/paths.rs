@@ -19,6 +19,11 @@ pub(super) fn hermes_state_db_paths() -> Result<Vec<PathBuf>> {
     .collect())
 }
 
+/// Desktop notification targets, using the same roots as discovery.
+pub fn watch_paths() -> ccusage_core::Result<Vec<std::path::PathBuf>> {
+    Ok(hermes_state_db_paths()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -9,7 +9,7 @@
 </p>
 <p align="center">Track coding agent tokens and estimated API costs on Windows, down to a single session.</p>
 <p align="center">
-  <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.zip"><strong>Download v0.1.1 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.zip"><strong>Download v0.1.2 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;&middot;&nbsp;
   <a href="#features">Features</a> &nbsp;&middot;&nbsp;
   <a href="#agent-sources">Sources</a> &nbsp;&middot;&nbsp;
@@ -23,16 +23,16 @@
 
 Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccusage/ccusage). It reads local coding agent logs and estimates API costs without an account, an API key or a running server.
 
-**New in [v0.1.1](https://github.com/Yunachz/tokazer/releases/tag/v0.1.1)** &middot; Browse prices for all 20 agents without opening their logs. Update prices on demand in [Settings](#update-pricing), or keep using the bundled rates offline.
+**New in [v0.1.2](https://github.com/Yunachz/tokazer/releases/tag/v0.1.2)** &middot; Monitor any combination of the 20 sources. Compare hourly usage and export timestamped records from multiple agents. [See what changed](CHANGELOG.md).
 
 ## Features
 
 | Feature | What you can do |
 | --- | --- |
-| 📊 **Usage trends** | Compare tokens and estimated costs by model or source. Switch between daily, weekly and monthly views, or zoom in by hour for Codex. |
+| 📊 **Usage trends** | Compare tokens and estimated costs by model or source. Switch between hourly, daily, weekly and monthly views in memory. |
 | 🔎 **Session details** | Find a session by ID or model, sort by cost and inspect cached input, output and reasoning tokens. |
 | 🗂️ **[20 agent sources](#agent-sources)** | Choose which local logs to read and compare several agents in one report. |
-| 📡 **Live Monitoring** | Watch new Codex activity across tabs. Start with **Allow and start** and stop with the **Monitor** switch. |
+| 📡 **Live Monitoring** | Watch selected sources across tabs and see the agent and model for each update. Start with **Allow and start** and stop with the **Monitor** switch. |
 | 🏷️ **[Model pricing](#browse-model-prices)** | Browse prices by agent, search the full catalog or try your own rates per million tokens. |
 | 🔄 **[Manual price updates](#update-pricing)** | Refresh LiteLLM and models.dev together from **Settings** when you choose. |
 | 📥 **CSV and JSON exports** | Save a filtered report for a spreadsheet or your own analysis. |
@@ -41,7 +41,7 @@ Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccus
 
 ## Quick start
 
-1. Download the [portable ZIP](https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.zip). To verify it, download the [SHA-256 checksums](https://github.com/Yunachz/tokazer/releases/download/v0.1.1/Tokazer-v0.1.1-windows-x64.sha256) and follow the [verification steps](AUDIT.md#verify-a-download).
+1. Download the [portable ZIP](https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.zip). To verify it, download the [SHA-256 checksums](https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.sha256) and follow the [verification steps](AUDIT.md#verify-a-download).
 2. Extract the ZIP to a folder you can move. Run **Tokazer.exe** on 64-bit Windows with an OpenGL-capable graphics driver.
 3. Click **Refresh**. Tokazer starts with Codex and the last 14 days. Choose **Today** and **Hourly** to see when usage peaked today.
 
@@ -77,7 +77,13 @@ Open **Sources**, select the agents you want to include and click **Apply & refr
 
 </details>
 
-**Codex** is the default and the log source tested in v0.1.1. Hourly charts require Codex alone. Live Monitoring watches Codex only. The other 19 adapters come from ccusage and have not been verified with real logs in this desktop release.
+**Codex** is selected initially. All 20 sources support reports and monitoring. The [synthetic test matrix](rust/crates/tokazer/src/live/tests.rs) covers all 20 without using private logs.
+
+### Which records have an hour?
+
+The [17 event sources](AUDIT.md#coverage-and-limits) can contribute to the same hourly chart. Droid, Goose and Hermes provide session totals. Their totals stay in daily, weekly, monthly and session reports. Hourly excludes them and identifies sources with incomplete time data. A smaller hourly total can therefore be expected.
+
+**Live Monitoring** starts with a baseline of existing logs. The chart shows observation time. New timestamped events must be dated at or after monitoring started. For session counters the first reading establishes a baseline, including for newly discovered sessions. Only later increases count. Check **Sources** if a folder is unavailable, then restart monitoring once it exists.
 
 ## How Tokazer counts usage
 
