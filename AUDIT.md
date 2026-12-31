@@ -1,4 +1,4 @@
-# Auditing Tokazer v0.1.2
+# Auditing Tokazer v0.1.3
 
 This guide covers the Windows x64 desktop app. The release ZIP contains the executable, a user guide and two license files. GitHub provides the source tree separately at the release tag. You can read it and build your own executable without running the published one.
 
@@ -7,7 +7,7 @@ This guide covers the Windows x64 desktop app. The release ZIP contains the exec
 Use the ZIP and matching `.sha256` file from the same build. In a new folder containing just those files, run PowerShell 7.
 
 ```powershell
-$base = 'Tokazer-v0.1.2-windows-x64'
+$base = 'Tokazer-v0.1.3-windows-x64'
 $lines = Get-Content "$base.sha256"
 if ((Get-FileHash "$base.zip" -Algorithm SHA256).Hash -ne ($lines[0] -split '\s+')[0]) {
     throw 'ZIP checksum mismatch'

@@ -1396,11 +1396,8 @@ impl App {
                         "https://github.com/Yunachz/tokazer",
                     );
                     ui.end_row();
-                    label(ui, "Usage engine", d);
-                    ui.label("ccusage 20.1.4");
-                    ui.end_row();
                     label(ui, "License", d);
-                    ui.label("MIT   ·   © 2025 ryoppippi   ·   © 2026 Yunachz");
+                    ui.label("MIT · © 2026 Yunachz");
                     ui.end_row();
                     label(ui, "Privacy", d);
                     ui.label("Local processing. No telemetry.");
@@ -1743,6 +1740,11 @@ mod tests {
                     .collect();
                 assert!(labels.contains(&"Update pricing"), "{labels:?}");
                 assert!(labels.contains(&"About"));
+                assert!(labels.contains(&"Yunachz/tokazer  ↗"));
+                assert!(labels.contains(&"MIT · © 2026 Yunachz"));
+                assert!(!labels.iter().any(|t| t.contains("Usage engine")
+                    || t.contains("ccusage 20.1.4")
+                    || t.contains("ryoppippi")));
                 assert_eq!(
                     labels
                         .iter()

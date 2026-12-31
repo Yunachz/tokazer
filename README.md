@@ -9,7 +9,7 @@
 </p>
 <p align="center">Track coding agent tokens and estimated API costs on Windows, down to a single session.</p>
 <p align="center">
-  <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.zip"><strong>Download v0.1.2 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/Yunachz/tokazer/releases/download/v0.1.3/Tokazer-v0.1.3-windows-x64.zip"><strong>Download v0.1.3 for Windows x64</strong></a> &nbsp;&middot;&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;&middot;&nbsp;
   <a href="#features">Features</a> &nbsp;&middot;&nbsp;
   <a href="#agent-sources">Sources</a> &nbsp;&middot;&nbsp;
@@ -23,7 +23,7 @@
 
 Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccusage/ccusage). It reads local coding agent logs and estimates API costs without an account, an API key or a running server.
 
-**New in [v0.1.2](https://github.com/Yunachz/tokazer/releases/tag/v0.1.2)** &middot; Monitor any combination of the 20 sources. Compare hourly usage and export timestamped records from multiple agents. [See what changed](CHANGELOG.md).
+**New in [v0.1.3](https://github.com/Yunachz/tokazer/releases/tag/v0.1.3)** &middot; Settings → About shows a shorter license summary. Expand **Read MIT license** for the full credits. [See what changed](CHANGELOG.md).
 
 ## Features
 
@@ -41,7 +41,7 @@ Tokazer is a native Windows dashboard built on [ccusage](https://github.com/ccus
 
 ## Quick start
 
-1. Download the [portable ZIP](https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.zip). To verify it, download the [SHA-256 checksums](https://github.com/Yunachz/tokazer/releases/download/v0.1.2/Tokazer-v0.1.2-windows-x64.sha256) and follow the [verification steps](AUDIT.md#verify-a-download).
+1. Download the [portable ZIP](https://github.com/Yunachz/tokazer/releases/download/v0.1.3/Tokazer-v0.1.3-windows-x64.zip). To verify it, download the [SHA-256 checksums](https://github.com/Yunachz/tokazer/releases/download/v0.1.3/Tokazer-v0.1.3-windows-x64.sha256) and follow the [verification steps](AUDIT.md#verify-a-download).
 2. Extract the ZIP to a folder you can move. Run **Tokazer.exe** on 64-bit Windows with an OpenGL-capable graphics driver.
 3. Click **Refresh**. Tokazer starts with Codex and the last 14 days. Choose **Today** and **Hourly** to see when usage peaked today.
 
