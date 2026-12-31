@@ -1,4 +1,4 @@
-# Tokazer 0.1.2 for Windows x64
+# Tokazer 0.1.3 for Windows x64
 
 Explore coding agent usage and estimate API costs from local logs. Tokazer is a portable desktop app built on [ccusage](https://github.com/ccusage/ccusage).
 
@@ -21,7 +21,7 @@ To move Tokazer, close the app and copy the extracted folder. The app reads logs
 
 Open **Live Monitoring** and select **Allow and start**. Tokazer establishes a baseline for the applied sources and listens for local changes. The chart shows when Tokazer observed a change. Activity lists the agent and model. Logs dated before the start are excluded from event counts. The first reading of each session counter is a baseline. Only subsequent increases count. After a counter reset, activity can be understated until the previous value is exceeded.
 
-Restart monitoring after a missing folder becomes available. A partial source resumes after a clean read. Use Refresh to reconcile historical totals. [Coverage and limits](https://github.com/Yunachz/tokazer/blob/v0.1.2/AUDIT.md#coverage-and-limits)
+Restart monitoring after a missing folder becomes available. A partial source resumes after a clean read. Use Refresh to reconcile historical totals. [Coverage and limits](https://github.com/Yunachz/tokazer/blob/v0.1.3/AUDIT.md#coverage-and-limits)
 
 Monitoring continues across tabs. Turn off the **Monitor** switch, change the applied report sources or model filter, or exit Tokazer to stop. Closing the window ends the process.
 
